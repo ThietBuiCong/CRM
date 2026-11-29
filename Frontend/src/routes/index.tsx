@@ -7,13 +7,13 @@ import WorkspaceHub from '@/pages/WorkspaceHub'
 import InvitationPage from '@/pages/InvitationPage'
 import GuestRoute from './GuestRoute'
 import ProtectedRoute from './ProtectedRoute'
-import type { AuthSession } from '@/types/auth'
+import type { AuthSession, AuthUser } from '@/types/auth'
 
 function AppRoutes({ session, onLogin, onLogout, onProfileUpdated }: {
   session: AuthSession | null
   onLogin: (session: AuthSession) => void
   onLogout: () => void
-  onProfileUpdated: (fullName: string) => void
+  onProfileUpdated: (user: Pick<AuthUser, 'fullName' | 'avatarUrl' | 'isOtpConfigured'>) => void
 }) {
   return (
     <Routes>

@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import InvitationInbox from '@/components/InvitationInbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import UserAvatar from '@/components/UserAvatar'
 import { archiveWorkspace, createWorkspace, createWorkspaceInvitation, listArchivedWorkspaces, listWorkspaces, restoreWorkspace, updateWorkspace } from '@/services/crm'
 import type { AuthSession } from '@/types/auth'
 import type { Invitation, Workspace } from '@/types/crm'
@@ -138,7 +139,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
         <div className="flex items-center gap-2">
           <InvitationInbox onAccepted={() => { setLoading(true); setError(''); void loadWorkspaces() }} />
           <Badge variant="outline" className="hidden gap-1.5 rounded-full border-[#e4e9f2] bg-[#fbfcff] px-3 py-1.5 text-[#52627c] sm:inline-flex"><UsersRound className="size-3.5" /> Khu vực đội ngũ</Badge>
-          <span className="hidden max-w-36 truncate text-sm font-medium text-[#52627c] md:inline">{session?.user.fullName}</span>
+          {session && <div className="flex items-center gap-2"><UserAvatar fullName={session.user.fullName} avatarUrl={session.user.avatarUrl} /><span className="hidden max-w-36 truncate text-sm font-medium text-[#52627c] md:inline">{session.user.fullName}</span></div>}
           <Button type="button" variant="ghost" size="icon" aria-label="Đăng xuất" title="Đăng xuất" onClick={onLogout} className="text-[#718096]"><LogOut /></Button>
         </div>
       </div>

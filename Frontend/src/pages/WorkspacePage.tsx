@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import InvitationInbox from '@/components/InvitationInbox'
 import { ensurePersonalWorkspace, getStatistics, listWorkspaces } from '@/services/crm'
-import type { AuthSession } from '@/types/auth'
+import type { AuthSession, AuthUser } from '@/types/auth'
 import type { Statistics, Workspace } from '@/types/crm'
+import UserAvatar from '@/components/UserAvatar'
 import RecordsPage from './RecordsPage'
 import ProfilePage from './ProfilePage'
 
@@ -21,7 +22,7 @@ const links = [
   { to: '/dashboard/members', label: 'Thành viên', icon: UsersRound },
 ]
 
-function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthSession; onLogout: () => void; onProfileUpdated: (fullName: string) => void }) {
+function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthSession; onLogout: () => void; onProfileUpdated: (user: Pick<AuthUser, 'fullName' | 'avatarUrl' | 'isOtpConfigured'>) => void }) {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
@@ -65,8 +66,6 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
     ? 'Hồ sơ'
     : links.find(link => link.to === location.pathname)?.label ?? 'Workspace'
   const currentWorkspaceRole = workspaces.find(workspace => workspace.id === workspaceId)?.role ?? 'viewer'
-  const initials = session.user.fullName.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase()
-
   return <div className={`min-h-screen bg-[#eef2f8] text-[#17264a] motion-safe:transition-[padding] ${sidebarExpanded ? 'lg:pl-60' : 'lg:pl-16'}`}>
     <aside className={`bg-[#1d337f] lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:flex-col lg:items-center lg:overflow-hidden motion-safe:transition-[width] ${sidebarExpanded ? 'lg:w-60' : 'lg:w-16'}`}>
       <Link to="/workspaces" aria-label="Chọn workspace" title="Chọn workspace" className={`hidden items-center gap-3 lg:flex ${sidebarExpanded ? 'w-full px-3 py-2' : 'm-2'}`}><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-[#243d9a] shadow-sm"><Layers3 className="size-5" /></span>{sidebarExpanded && <span className="whitespace-nowrap text-sm font-semibold text-white">Workspace</span>}</Link>
@@ -87,7 +86,7 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
         <InvitationInbox onAccepted={() => void loadWorkspaces()} />
         <div ref={profileMenuRef} className="relative">
           <Button type="button" variant="ghost" aria-haspopup="menu" aria-expanded={profileMenuOpen} aria-label="Mở menu người dùng" onClick={() => setProfileMenuOpen(open => !open)} className="h-10 gap-2 px-2 text-[#52627c]">
-            <span className="grid size-8 place-items-center rounded-full bg-[#e6edff] text-xs font-bold text-[#243d9a]">{initials}</span>
+            <UserAvatar fullName={session.user.fullName} avatarUrl={session.user.avatarUrl} />
             <span className="hidden max-w-36 truncate text-sm font-semibold sm:inline">{session.user.fullName}</span>
             <ChevronDown className="size-4" />
           </Button>

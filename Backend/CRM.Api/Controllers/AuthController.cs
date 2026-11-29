@@ -302,7 +302,9 @@ public sealed class AuthController(
         if (!Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
             return Unauthorized();
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userId, cancellationToken);
-        return user is null ? Unauthorized() : Ok(new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl));
+        return user is null
+            ? Unauthorized()
+            : Ok(new SessionUserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl, user.OtpSecret is not null));
     }
 
     private object CreateTokenResponse(User user)
@@ -324,7 +326,7 @@ public sealed class AuthController(
     {
         var result = tokens.CreateTokens(user.Id, user.Email, user.FullName);
         CrmSessionCookies.Set(HttpContext, environment, result.AccessToken, result.RefreshToken);
-        return new { user = new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl) };
+        return new { user = new SessionUserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl, user.OtpSecret is not null) };
     }
 
     internal static string HashPassword(string password)
@@ -378,3 +380,4 @@ public sealed record VerifyOtpSetupRequest(string Email, string Code);
 public sealed record ChangePasswordRequest(string Email, string Code, string NewPassword);
 public sealed record ResetPasswordRequest(string Email, string Code, string NewPassword);
 public sealed record UserResponse(Guid Id, string Email, string FullName, string? AvatarUrl);
+public sealed record SessionUserResponse(Guid Id, string Email, string FullName, string? AvatarUrl, bool IsOtpConfigured);

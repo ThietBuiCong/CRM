@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useState } from 'react'
-import { ArrowRight, Check, CircleDollarSign, GitBranch, ListChecks, MoveRight, Target } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, CheckSquare, CircleDollarSign, GitBranch, ListChecks, MoveRight, Target } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select } from '@/components/ui/select'
-import { listPipelineOpportunities, listStages, moveOpportunity } from '@/services/crm'
-import type { Option, PipelineOpportunity, RecordItem } from '@/types/crm'
+import { listPipelineOpportunityDetails, listStages, moveOpportunity } from '@/services/crm'
+import type { PipelineOpportunity, PipelineStage, RecordItem } from '@/types/crm'
 
 interface PipelineBoardProps {
   workspaceId: string
@@ -21,11 +21,30 @@ const stageStyles = [
 ]
 
 const currency = new Intl.NumberFormat('vi-VN')
+const stageTypeLabels: Record<string, string> = { open: 'Đang xử lý', won: 'Thành công', lost: 'Không thành công' }
+const taskStatusLabels: Record<string, string> = {
+  todo: 'Cần làm', pending: 'Chờ xử lý', in_progress: 'Đang thực hiện',
+  done: 'Hoàn thành', completed: 'Hoàn thành', cancelled: 'Đã hủy',
+}
+const eventTypeLabels: Record<string, string> = { offline: 'Trực tiếp', online: 'Trực tuyến', phone: 'Điện thoại' }
+
+function formatCloseDate(value?: string | null) {
+  if (!value) return null
+  const date = new Date(`${value.slice(0, 10)}T00:00:00`)
+  return Number.isNaN(date.getTime()) ? null : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(date)
+}
+
+function formatDateTime(value: string) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+}
 
 function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineBoardProps) {
   const [selectedId, setSelectedId] = useState('')
   const [selectedStageId, setSelectedStageId] = useState('')
-  const [stages, setStages] = useState<Option[]>([])
+  const [stages, setStages] = useState<PipelineStage[]>([])
   const [opportunities, setOpportunities] = useState<PipelineOpportunity[]>([])
   const [loading, setLoading] = useState(false)
   const [moving, setMoving] = useState('')
@@ -41,11 +60,11 @@ function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineB
     let active = true
     setLoading(true)
     setError('')
-    Promise.all([listStages<Option>(pipelineId), listPipelineOpportunities(workspaceId)])
+    Promise.all([listStages<PipelineStage>(pipelineId), listPipelineOpportunityDetails(workspaceId, pipelineId)])
       .then(([nextStages, nextOpportunities]) => {
         if (active) {
           setStages(nextStages)
-          setOpportunities(nextOpportunities.filter(item => item.pipelineId === pipelineId))
+          setOpportunities(nextOpportunities)
         }
       })
       .catch(e => {
@@ -66,7 +85,7 @@ function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineB
     setError('')
     try {
       const updated = await moveOpportunity(id, stageId)
-      setOpportunities(current => current.map(opportunity => opportunity.id === id ? updated : opportunity))
+      setOpportunities(current => current.map(opportunity => opportunity.id === id ? { ...opportunity, ...updated } : opportunity))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể chuyển giai đoạn.')
     } finally {
@@ -129,8 +148,9 @@ function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineB
         <div className="px-5 py-6 sm:px-7 sm:py-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[11px] font-bold tracking-[.14em] text-[#8997ae]">GIAI ĐOẠN ĐANG CHỌN</p>
+              <p className="text-[11px] font-bold tracking-[.14em] text-[#8997ae]">CHI TIẾT GIAI ĐOẠN {activeStage ? String(activeStage.position + 1).padStart(2, '0') : ''}</p>
               <h3 className="mt-1.5 text-xl font-semibold tracking-tight text-[#17264a]">{activeStage?.name}</h3>
+              {activeStage && <p className="mt-1 text-xs text-[#8998ae]">{stageTypeLabels[activeStage.stageType] ?? activeStage.stageType}</p>}
             </div>
             <div className="flex items-center gap-5">
               <span className="text-right"><span className="block text-[10px] uppercase tracking-wide text-[#9aa6b8]">Cơ hội</span><span className="mt-1 block text-sm font-semibold text-[#253452]">{activeOpportunities.length}</span></span>
@@ -148,9 +168,30 @@ function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineB
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Badge variant="outline" className="rounded-full border-[#e6ebf3] text-[10px] text-[#748198]">{item.probability}% xác suất</Badge>
                       {item.status && <Badge variant="secondary" className="rounded-full bg-[#f4f6fa] text-[10px] text-[#748198]">{item.status}</Badge>}
+                      {formatCloseDate(item.expectedCloseDate) && <Badge variant="outline" className="rounded-full border-[#e6ebf3] text-[10px] text-[#748198]">Dự kiến: {formatCloseDate(item.expectedCloseDate)}</Badge>}
                     </div>
+                    {item.description && <p className="mt-3 whitespace-pre-wrap break-words text-xs leading-5 text-[#718096]">{item.description}</p>}
                   </div>
                 </div>
+                {(item.tasks.length > 0 || item.calendarEvents.length > 0) && <div className="mt-4 grid gap-3 border-t border-[#edf1f8] pt-3 sm:grid-cols-2">
+                  {item.tasks.length > 0 && <div>
+                    <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#52627c]"><CheckSquare className="size-3.5" /> Công việc ({item.tasks.length})</p>
+                    <ul className="space-y-2">{item.tasks.map(task => <li key={task.id} className="rounded-lg bg-[#f8faff] px-2.5 py-2">
+                      <p className="break-words text-xs font-medium text-[#354760]">{task.title}</p>
+                      <p className="mt-1 text-[10px] text-[#8998ae]">{taskStatusLabels[task.status] ?? task.status}{task.dueDate ? ` · Hạn ${formatDateTime(task.dueDate)}` : ''}</p>
+                      {task.description && <p className="mt-1 whitespace-pre-wrap break-words text-[10px] leading-4 text-[#718096]">{task.description}</p>}
+                    </li>)}</ul>
+                  </div>}
+                  {item.calendarEvents.length > 0 && <div>
+                    <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#52627c]"><CalendarDays className="size-3.5" /> Lịch làm việc ({item.calendarEvents.length})</p>
+                    <ul className="space-y-2">{item.calendarEvents.map(calendarEvent => <li key={calendarEvent.id} className="rounded-lg bg-[#f8faff] px-2.5 py-2">
+                      <p className="break-words text-xs font-medium text-[#354760]">{calendarEvent.title}</p>
+                      <p className="mt-1 text-[10px] text-[#8998ae]">{eventTypeLabels[calendarEvent.eventType] ?? calendarEvent.eventType} · {formatDateTime(calendarEvent.startTime)} – {formatDateTime(calendarEvent.endTime)}</p>
+                      {(calendarEvent.location || calendarEvent.description) && <p className="mt-1 whitespace-pre-wrap break-words text-[10px] leading-4 text-[#718096]">{[calendarEvent.location, calendarEvent.description].filter(Boolean).join(' · ')}</p>}
+                    </li>)}</ul>
+                  </div>}
+                </div>}
+                {item.tasks.length === 0 && item.calendarEvents.length === 0 && <p className="mt-4 border-t border-[#edf1f8] pt-3 text-xs text-[#8998ae]">Cơ hội này chưa có công việc hoặc lịch làm việc.</p>}
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#edf1f8] pt-3">
                   <span className="flex items-center gap-1.5 text-sm font-semibold text-[#243d9a]"><CircleDollarSign className="size-4" /> {currency.format(item.expectedValue)} đ</span>
                   <label className="flex items-center gap-1.5 text-xs text-[#8290a6]"><span className="sr-only">Chuyển {item.title} sang giai đoạn</span><MoveRight className="size-3.5" />

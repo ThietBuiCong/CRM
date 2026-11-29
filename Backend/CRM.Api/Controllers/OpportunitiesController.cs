@@ -33,6 +33,34 @@ public sealed class OpportunitiesController : ControllerBase
         return Ok(items);
     }
 
+    [HttpGet("pipeline-details")]
+    public async Task<IActionResult> GetPipelineDetails([FromQuery] Guid workspaceId, [FromQuery] Guid pipelineId)
+    {
+        if (workspaceId == Guid.Empty || pipelineId == Guid.Empty)
+            return BadRequest(new { message = "WorkspaceId and PipelineId are required." });
+        if (!await IsMember(workspaceId)
+            || !await _db.Pipelines.AnyAsync(x => x.Id == pipelineId && x.WorkspaceId == workspaceId))
+            return NotFound();
+        var items = await _db.Opportunities.AsNoTracking()
+            .Where(x => x.WorkspaceId == workspaceId && x.PipelineId == pipelineId)
+            .OrderBy(x => x.CreatedAt)
+            .Select(x => new PipelineOpportunityDetailResponse(
+                x.Id, x.PipelineId, x.StageId, x.Title, x.Description, x.ExpectedValue,
+                x.Probability, x.ExpectedCloseDate, x.Status,
+                x.Tasks.OrderBy(task => task.DueDate)
+                    .Select(task => new PipelineTaskDetailResponse(task.Id, task.Title,
+                        task.Description, task.Status, task.Priority, task.DueDate))
+                    .ToList(),
+                x.CalendarEvents.OrderBy(calendarEvent => calendarEvent.StartTime)
+                    .Select(calendarEvent => new PipelineCalendarEventDetailResponse(
+                        calendarEvent.Id, calendarEvent.Title, calendarEvent.Description,
+                        calendarEvent.EventType, calendarEvent.StartTime, calendarEvent.EndTime,
+                        calendarEvent.Location))
+                    .ToList()))
+            .ToListAsync();
+        return Ok(items);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, [FromQuery] Guid workspaceId)
     {
@@ -53,6 +81,9 @@ public sealed class OpportunitiesController : ControllerBase
         if (request.WorkspaceId == Guid.Empty || string.IsNullOrWhiteSpace(request.Title)
             || request.Probability is < 0 or > 100 || request.ExpectedValue < 0)
             return BadRequest(new { message = "WorkspaceId, Title, a non-negative value and probability from 0 to 100 are required." });
+        var status = request.Status is null ? "open" : NormalizeStatus(request.Status);
+        if (status is null)
+            return BadRequest(new { message = "Status must be open, won or lost." });
         if (!await CanEdit(request.WorkspaceId))
             return NotFound();
         if (!await _db.Pipelines.AnyAsync(x => x.Id == request.PipelineId && x.WorkspaceId == request.WorkspaceId)
@@ -72,7 +103,7 @@ public sealed class OpportunitiesController : ControllerBase
             StageId = request.StageId, CompanyId = request.CompanyId, ContactId = request.ContactId,
             Title = request.Title.Trim(), Description = request.Description, ExpectedValue = request.ExpectedValue,
             Probability = request.Probability, ExpectedCloseDate = request.ExpectedCloseDate,
-            Status = "open", CreatedAt = now, UpdatedAt = now
+            Status = status, CreatedAt = now, UpdatedAt = now
         };
         _db.Opportunities.Add(item);
         await _db.SaveChangesAsync();
@@ -91,6 +122,9 @@ public sealed class OpportunitiesController : ControllerBase
             return BadRequest(new { message = "WorkspaceId cannot be changed." });
         if (string.IsNullOrWhiteSpace(request.Title) || request.Probability is < 0 or > 100 || request.ExpectedValue < 0)
             return BadRequest(new { message = "Title, a non-negative value and probability from 0 to 100 are required." });
+        var status = request.Status is null ? item.Status : NormalizeStatus(request.Status);
+        if (status is null)
+            return BadRequest(new { message = "Status must be open, won or lost." });
         if (!await _db.Pipelines.AnyAsync(x => x.Id == request.PipelineId && x.WorkspaceId == item.WorkspaceId)
             || !await _db.PipelineStages.AnyAsync(x => x.Id == request.StageId && x.PipelineId == request.PipelineId))
             return BadRequest(new { message = "Pipeline and stage must belong to the specified workspace." });
@@ -109,6 +143,7 @@ public sealed class OpportunitiesController : ControllerBase
         item.ExpectedValue = request.ExpectedValue;
         item.Probability = request.Probability;
         item.ExpectedCloseDate = request.ExpectedCloseDate;
+        item.Status = status;
         item.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return Ok(ToResponse(item));
@@ -146,8 +181,8 @@ public sealed class OpportunitiesController : ControllerBase
     [HttpPatch("{id:guid}/status")]
     public async Task<IActionResult> UpdateStatus(Guid id, UpdateOpportunityStatusRequest request)
     {
-        var status = request.Status.Trim().ToLowerInvariant();
-        if (status is not ("open" or "won" or "lost"))
+        var status = NormalizeStatus(request.Status);
+        if (status is null)
             return BadRequest(new { message = "Status must be open, won or lost." });
         var item = await _db.Opportunities.SingleOrDefaultAsync(x => x.Id == id);
         if (item is null)
@@ -262,6 +297,14 @@ public sealed class OpportunitiesController : ControllerBase
         new(x.Id, x.WorkspaceId, x.PipelineId, x.StageId, x.CompanyId, x.ContactId, x.Title,
             x.Description, x.ExpectedValue, x.Probability, x.ExpectedCloseDate, x.Status, x.CreatedAt, x.UpdatedAt);
 
+    private static string? NormalizeStatus(string? status) => status?.Trim().ToLowerInvariant() switch
+    {
+        "open" => "open",
+        "won" => "won",
+        "lost" => "lost",
+        _ => null
+    };
+
     private System.Threading.Tasks.Task<bool> IsMember(Guid workspaceId)
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
@@ -279,7 +322,7 @@ public sealed class OpportunitiesController : ControllerBase
 
 public sealed record OpportunityRequest(Guid WorkspaceId, Guid PipelineId, Guid StageId,
     Guid? CompanyId, Guid? ContactId, string Title, string? Description,
-    decimal ExpectedValue, int Probability, DateOnly? ExpectedCloseDate);
+    decimal ExpectedValue, int Probability, DateOnly? ExpectedCloseDate, string? Status = null);
 public sealed record UpdateOpportunityStageRequest(Guid StageId);
 public sealed record UpdateOpportunityStatusRequest(string Status);
 public sealed record AddOpportunityMemberRequest(Guid UserId, bool IsPrimary);
@@ -288,3 +331,10 @@ public sealed record OpportunityMemberResponse(Guid UserId, string Email, string
 public sealed record OpportunityResponse(Guid Id, Guid WorkspaceId, Guid PipelineId, Guid StageId,
     Guid? CompanyId, Guid? ContactId, string Title, string? Description, decimal ExpectedValue,
     int Probability, DateOnly? ExpectedCloseDate, string Status, DateTime CreatedAt, DateTime UpdatedAt);
+public sealed record PipelineOpportunityDetailResponse(Guid Id, Guid PipelineId, Guid StageId,
+    string Title, string? Description, decimal ExpectedValue, int Probability, DateOnly? ExpectedCloseDate,
+    string Status, List<PipelineTaskDetailResponse> Tasks, List<PipelineCalendarEventDetailResponse> CalendarEvents);
+public sealed record PipelineTaskDetailResponse(Guid Id, string Title, string? Description,
+    string Status, string Priority, DateTime? DueDate);
+public sealed record PipelineCalendarEventDetailResponse(Guid Id, string Title, string? Description,
+    string EventType, DateTime StartTime, DateTime EndTime, string? Location);

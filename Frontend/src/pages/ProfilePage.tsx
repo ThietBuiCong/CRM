@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { changePassword, getUserProfile, setupOtp, updateUserProfile, verifyOtpSetup, type OtpSetup, type UserProfile } from '@/services/auth'
+import type { AuthUser } from '@/types/auth'
 
-function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (fullName: string) => void }) {
+function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthUser, 'fullName' | 'avatarUrl' | 'isOtpConfigured'>) => void }) {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [setup, setSetup] = useState<OtpSetup | null>(null)
   const [email, setEmail] = useState('')
@@ -27,7 +28,7 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (fullName: string
     try {
       const updated = await updateUserProfile(profile.fullName.trim(), profile.avatarUrl ?? '')
       setProfile(current => current ? { ...current, fullName: updated.fullName, avatarUrl: updated.avatarUrl } : current)
-      onProfileUpdated(updated.fullName)
+      onProfileUpdated({ fullName: updated.fullName, avatarUrl: updated.avatarUrl, isOtpConfigured: profile.isOtpConfigured })
       setMessage('Đã cập nhật thông tin cá nhân.')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể cập nhật thông tin cá nhân.')
@@ -61,6 +62,7 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (fullName: string
     try {
       await verifyOtpSetup(setupEmail.trim(), setupCode)
       setProfile(current => current ? { ...current, isOtpConfigured: true } : current)
+      if (profile) onProfileUpdated({ fullName: profile.fullName, avatarUrl: profile.avatarUrl, isOtpConfigured: true })
       setSetup(null); setSetupCode('')
       setMessage('Đã bật xác thực OTP cho tài khoản.')
     } catch (e) {

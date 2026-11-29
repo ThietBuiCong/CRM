@@ -39,9 +39,12 @@ builder.Services.AddControllers();
 
 //Kết nối tới DB
 
-builder.Services.AddDbContext<CrmDbContext>(options=>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
-);
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection with the Supabase PostgreSQL connection string.");
+
+builder.Services.AddDbContext<CrmDbContext>(options =>
+    options.UseNpgsql(connectionString));
 
 // Đăng ký dịch vụ Swagger
 builder.Services.AddEndpointsApiExplorer();

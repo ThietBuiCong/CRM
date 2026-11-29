@@ -18,6 +18,8 @@ public partial class CrmDbContext : DbContext
 
     public virtual DbSet<CalendarEventAttendee> CalendarEventAttendees { get; set; }
 
+    public virtual DbSet<CalendarEventExternalAttendee> CalendarEventExternalAttendees { get; set; }
+
     public virtual DbSet<Company> Companies { get; set; }
 
     public virtual DbSet<Contact> Contacts { get; set; }
@@ -182,6 +184,31 @@ public partial class CrmDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_event_attendees_user");
+        });
+
+        modelBuilder.Entity<CalendarEventExternalAttendee>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("calendar_event_external_attendees_pkey");
+
+            entity.ToTable("calendar_event_external_attendees");
+
+            entity.HasIndex(e => new { e.EventId, e.Email }, "uq_calendar_event_external_attendees").IsUnique();
+
+            entity.Property(e => e.Id)
+                .HasDefaultValueSql("gen_random_uuid()")
+                .HasColumnName("id");
+            entity.Property(e => e.Email)
+                .HasMaxLength(254)
+                .HasColumnName("email");
+            entity.Property(e => e.EventId).HasColumnName("event_id");
+            entity.Property(e => e.InvitedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnName("invited_at");
+
+            entity.HasOne(d => d.Event).WithMany(p => p.CalendarEventExternalAttendees)
+                .HasForeignKey(d => d.EventId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_calendar_event_external_attendees_event");
         });
 
         modelBuilder.Entity<Company>(entity =>

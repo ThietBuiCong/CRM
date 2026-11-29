@@ -51,9 +51,16 @@ function AppContent() {
     }
   }
 
+  function confirmLogout() {
+    const message = session?.user.isOtpConfigured
+      ? 'Bạn có chắc chắn muốn đăng xuất?'
+      : 'Cảnh báo: Tài khoản chưa thiết lập OTP. Bạn có chắc chắn muốn đăng xuất?';
+    if (window.confirm(message)) void logout()
+  }
+
   if (loading) return <SessionStatus />
   if (error && !session) return <SessionStatus error={error} onRetry={() => { setError(''); setLoading(true); setRetry(value => value + 1) }} />
-  return <>{error && <p role="alert" className="bg-red-50 p-3 text-center text-sm text-red-700">{error}</p>}<AppRoutes session={session} onLogin={setSession} onLogout={() => void logout()} onProfileUpdated={fullName => setSession(current => current ? { ...current, user: { ...current.user, fullName } } : current)} /></>
+  return <>{error && <p role="alert" className="bg-red-50 p-3 text-center text-sm text-red-700">{error}</p>}<AppRoutes session={session} onLogin={setSession} onLogout={confirmLogout} onProfileUpdated={user => setSession(current => current ? { ...current, user: { ...current.user, ...user } } : current)} /></>
 }
 
 export default App

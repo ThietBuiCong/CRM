@@ -9,8 +9,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { addStage as addStageRequest, deleteRecord, deleteStage, listRecords, listStages, removeWorkspaceMember, renameStage, reorderStages, saveRecord, updateWorkspaceMemberRole } from '@/services/crm'
-import type { RecordItem, WorkspaceRole } from '@/types/crm'
+import { addStage as addStageRequest, deleteRecord, deleteStage, listCalendarInvitations, listRecords, listStages, removeWorkspaceMember, renameStage, reorderStages, saveRecord, updateOpportunityStatus, updateTaskStatus, updateWorkspaceMemberRole } from '@/services/crm'
+import type { CalendarInvitation, RecordItem, WorkspaceRole } from '@/types/crm'
 import ActivityForm from './ActivityForm'
 import OpportunityForm from './OpportunityForm'
 
@@ -21,7 +21,7 @@ const sections: Record<string, Section> = {
   contacts: { title: 'Khách hàng', description: 'Quản lý các liên hệ trong workspace.', paginated: true, editable: true, columns: ['fullName', 'email', 'phone', 'jobTitle'], fields: [
     { key: 'fullName', label: 'Họ và tên', required: true }, { key: 'email', label: 'Email', type: 'email' }, { key: 'phone', label: 'Điện thoại' }, { key: 'jobTitle', label: 'Chức danh' }, { key: 'notes', label: 'Ghi chú' },
   ] },
-  companies: { title: 'Công ty', description: 'Thông tin doanh nghiệp và đối tác của bạn.', editable: true, columns: ['name', 'email', 'phone', 'companyType'], fields: [
+  companies: { title: 'Công ty', description: 'Thông tin doanh nghiệp và đối tác của bạn.', editable: true, columns: ['name', 'website', 'email', 'phone', 'companyType'], fields: [
     { key: 'name', label: 'Tên công ty', required: true }, { key: 'email', label: 'Email', type: 'email' }, { key: 'phone', label: 'Điện thoại' }, { key: 'taxCode', label: 'Mã số thuế' }, { key: 'website', label: 'Website' }, { key: 'address', label: 'Địa chỉ' }, { key: 'companyType', label: 'Loại', required: true, options: [{ value: 'customer', label: 'Khách hàng' }, { value: 'partner', label: 'Đối tác' }, { value: 'both', label: 'Cả hai' }] }, { key: 'notes', label: 'Ghi chú' },
   ] },
   pipelines: { title: 'Quy trình bán hàng', description: 'Tổ chức quy trình theo các giai đoạn bán hàng.', editable: true, columns: ['name', 'description'], fields: [{ key: 'name', label: 'Tên quy trình', required: true }, { key: 'description', label: 'Mô tả' }] },
@@ -44,6 +44,20 @@ const valueLabels: Record<string, string> = {
   customer: 'Khách hàng', partner: 'Đối tác', both: 'Khách hàng & đối tác',
 }
 
+const statusOptions: Record<string, { value: string; label: string }[]> = {
+  tasks: [
+    { value: 'todo', label: 'Cần làm' },
+    { value: 'in_progress', label: 'Đang thực hiện' },
+    { value: 'completed', label: 'Hoàn thành' },
+    { value: 'cancelled', label: 'Đã hủy' },
+  ],
+  opportunities: [
+    { value: 'open', label: 'Đang mở' },
+    { value: 'won', label: 'Thành công' },
+    { value: 'lost', label: 'Không thành công' },
+  ],
+}
+
 function displayValue(key: string, value: RecordItem[string]) {
   if (value === null || value === undefined || value === '') return '—'
   if (key === 'expectedValue' && typeof value === 'number') return `${new Intl.NumberFormat('vi-VN').format(value)} đ`
@@ -62,6 +76,8 @@ function RecordsPage({ workspaceId, userRole }: { workspaceId: string; userRole:
   const { section = '' } = useParams()
   const config = sections[section]
   const [items, setItems] = useState<RecordItem[]>([])
+  const [calendarInvitations, setCalendarInvitations] = useState<CalendarInvitation[]>([])
+  const [calendarInvitationError, setCalendarInvitationError] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<RecordItem | null>(null)
@@ -75,6 +91,7 @@ function RecordsPage({ workspaceId, userRole }: { workspaceId: string; userRole:
   const [stageName, setStageName] = useState('')
   const [stageLoading, setStageLoading] = useState(false)
   const [stageRevision, setStageRevision] = useState(0)
+  const [updatingStatusId, setUpdatingStatusId] = useState('')
   const requestId = useRef(0)
   const canEditData = userRole === 'owner' || userRole === 'editor'
   const canManageMembers = userRole === 'owner'
@@ -95,7 +112,41 @@ function RecordsPage({ workspaceId, userRole }: { workspaceId: string; userRole:
 
   useEffect(() => { void load(); return () => { requestId.current++ } }, [load])
 
+  useEffect(() => {
+    let active = true
+    if (section !== 'calendar') {
+      setCalendarInvitations([])
+      setCalendarInvitationError('')
+      return () => { active = false }
+    }
+    setCalendarInvitationError('')
+    listCalendarInvitations()
+      .then(invitations => {
+        if (active) setCalendarInvitations(invitations)
+      })
+      .catch(e => {
+        if (active) setCalendarInvitationError(e instanceof Error ? e.message : 'Không thể tải lời mời lịch.')
+      })
+    return () => { active = false }
+  }, [section])
+
   if (!config) return <p>Không tìm thấy trang.</p>
+
+  async function changeStatus(item: RecordItem, status: string) {
+    if (!canEditData || updatingStatusId) return
+    setUpdatingStatusId(item.id)
+    setError('')
+    try {
+      if (section === 'tasks') await updateTaskStatus(item.id, status)
+      else if (section === 'opportunities') await updateOpportunityStatus(item.id, status)
+      else return
+      setItems(current => current.map(record => record.id === item.id ? { ...record, status } : record))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không thể cập nhật trạng thái.')
+    } finally {
+      setUpdatingStatusId('')
+    }
+  }
 
   function openForm(item?: RecordItem) {
     if (section === 'members') {
@@ -199,12 +250,22 @@ function RecordsPage({ workspaceId, userRole }: { workspaceId: string; userRole:
   return <section><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold tracking-[.15em] text-[#5268b0]">KHÔNG GIAN LÀM VIỆC</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#101c43]">{config.title}</h1><p className="mt-1 text-sm text-[#8998ae]">{config.description}</p></div><div className="flex gap-2"><Button variant="outline" onClick={() => { void load(); setStageRevision(current => current + 1) }}><RefreshCw /> Làm mới</Button>{canWrite && section !== 'members' && (config.editable || section === 'tasks' || section === 'calendar') && <Button onClick={() => config.editable ? openForm() : setShowForm(true)} className="bg-[#243d9a] text-white hover:bg-[#1c327f]"><Plus /> Thêm mới</Button>}</div></div>
     {!config.editable && section !== 'members' && <p className="mt-4 text-xs text-[#8493aa]">Hiện tại hỗ trợ xem và tạo mới; chỉnh sửa đang được phát triển.</p>}
     {error && <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+    {section === 'calendar' && (calendarInvitationError || calendarInvitations.length > 0) && <section aria-label="Lịch được mời tham gia" className="mt-6 rounded-2xl border border-[#dce5fa] bg-white p-5">
+      <h2 className="font-semibold text-[#1e2d58]">Lịch được mời tham gia</h2>
+      {calendarInvitationError && <p role="alert" className="mt-3 text-sm text-red-700">{calendarInvitationError}</p>}
+      {calendarInvitations.length > 0 && <ul className="mt-3 space-y-3">{calendarInvitations.map(invitation => <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f9fe] p-4">
+        <div>
+          <p className="font-medium text-[#253452]">{invitation.title}</p>
+          <p className="mt-1 text-sm text-[#748198]">{invitation.invitedByName} mời bạn trong {invitation.workspaceName} · {new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(invitation.startTime))}</p>
+        </div>
+      </li>)}</ul>}
+    </section>}
     {showForm && section === 'opportunities' && <OpportunityForm key={editing?.id ?? 'new'} workspaceId={workspaceId} item={editing} onSaved={() => { setShowForm(false); void load() }} onCancel={() => setShowForm(false)} />}
     {showForm && section === 'members' && editing && canManageMembers && editing.isWorkspaceCreator !== true && editing.role !== 'owner' && <form onSubmit={submit} className="mt-6 rounded-2xl border border-[#e2e8f4] bg-white p-6"><h2 className="mb-1 text-lg font-semibold">Chỉnh sửa vai trò thành viên</h2><p className="mb-5 text-sm text-[#8998ae]">{String(editing.fullName)} · {String(editing.email)}</p><div className="max-w-sm space-y-2"><Label htmlFor="member-role">Vai trò</Label><Select id="member-role" value={form.role ?? 'viewer'} onValueChange={value => setForm({ role: value })} options={[{ value: 'editor', label: 'Có thể chỉnh sửa' }, { value: 'viewer', label: 'Chỉ xem' }]} /></div><div className="mt-5 flex gap-2"><Button disabled={saving} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang lưu...' : 'Lưu vai trò'}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>Hủy</Button></div></form>}
     {showForm && config.editable && section !== 'members' && section !== 'opportunities' && section !== 'tasks' && section !== 'calendar' && <form onSubmit={submit} className="mt-6 rounded-2xl border border-[#e2e8f4] bg-white p-6"><h2 className="mb-5 text-lg font-semibold">{editing ? 'Chỉnh sửa' : 'Thêm mới'} {config.title.toLowerCase()}</h2><div className="grid gap-4 sm:grid-cols-2">{config.fields.map(field => <div key={field.key} className="space-y-2"><Label htmlFor={`field-${field.key}`}>{field.label}{field.required && ' *'}</Label>{field.options ? <Select id={`field-${field.key}`} required={field.required} value={form[field.key] ?? ''} onValueChange={value => setForm({ ...form, [field.key]: value })} options={field.options} /> : <Input id={`field-${field.key}`} type={field.type ?? 'text'} required={field.required} value={form[field.key] ?? ''} onChange={e => setForm({ ...form, [field.key]: e.target.value })} />}</div>)}</div><div className="mt-5 flex gap-2"><Button disabled={saving} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang lưu...' : 'Lưu'}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>Hủy</Button></div></form>}
     {showForm && (section === 'tasks' || section === 'calendar') && <ActivityForm key={`${section}:${editing?.id ?? 'new'}`} workspaceId={workspaceId} kind={section} item={editing} onSaved={() => { setShowForm(false); void load() }} onCancel={() => setShowForm(false)} />}
     {section === 'pipelines' && !loading && <div className="mx-auto mt-5 max-w-5xl"><PipelineBoard workspaceId={workspaceId} pipelines={items} revision={stageRevision} editable={canEditData} /></div>}
-    {section !== 'pipelines' ? <RecordWorkspace title={config.title} description={config.description} fields={config.fields} columns={config.columns} items={items} total={total} loading={loading} editable={section === 'members' ? canManageMembers : config.editable && canEditData} canEditItem={item => item.isWorkspaceCreator !== true && item.role !== 'owner'} canDeleteItem={item => item.isWorkspaceCreator !== true && item.role !== 'owner'} paginated={config.paginated} displayValue={displayValue} onEdit={openForm} onDelete={item => void remove(item)} /> :
+    {section !== 'pipelines' ? <RecordWorkspace title={config.title} description={config.description} fields={config.fields} columns={config.columns} avatarField={section === 'members' ? 'avatarUrl' : undefined} logoField={section === 'companies' ? 'website' : undefined} statusOptions={canEditData ? statusOptions[section] : undefined} statusLoadingId={updatingStatusId} onStatusChange={changeStatus} items={items} total={total} loading={loading} editable={section === 'members' ? canManageMembers : config.editable && canEditData} canEditItem={item => item.isWorkspaceCreator !== true && item.role !== 'owner'} canDeleteItem={item => item.isWorkspaceCreator !== true && item.role !== 'owner'} paginated={config.paginated} displayValue={displayValue} onEdit={openForm} onDelete={item => void remove(item)} /> :
     <div className="mt-5 overflow-x-auto rounded-2xl bg-white"><div className="border-b border-[#edf1f8] px-5 py-4"><h2 className="font-semibold text-[#1e2d58]">Quản lý quy trình</h2><p className="mt-1 text-xs text-[#8998ae]">Tạo và sắp xếp các giai đoạn bán hàng</p></div><Table className="min-w-[600px] text-left"><TableHeader className="bg-[#f8faff]"><TableRow>{config.columns.map(key => <TableHead key={key} className="px-5 py-4 text-xs text-[#8998ae]">{config.fields.find(f => f.key === key)?.label ?? key}</TableHead>)}<TableHead className="px-5 py-4 text-xs text-[#8998ae]">Thao tác</TableHead></TableRow></TableHeader><TableBody>{!loading && items.map(item => <TableRow key={item.id}>{config.columns.map(key => <TableCell key={key} className="px-5 py-4 text-[#52627c]">{['status', 'priority', 'eventType', 'role', 'companyType'].includes(key) && item[key] ? <Badge className="bg-[#eaf1ff] text-[#243d9a]">{displayValue(key, item[key])}</Badge> : displayValue(key, item[key])}</TableCell>)}<TableCell className="px-5 py-4">{canEditData && <><Button variant="ghost" size="sm" onClick={() => openForm(item)}>Sửa</Button><Button variant="ghost" size="sm" onClick={() => void remove(item)} className="text-red-600">Xóa</Button><Button variant="ghost" size="sm" disabled={stageLoading || saving} onClick={() => void loadStages(item)}>Giai đoạn</Button></>}</TableCell></TableRow>)}</TableBody></Table>{loading ? <p className="p-8 text-center text-sm text-slate-500">Đang tải...</p> : items.length === 0 && !error ? <p className="p-8 text-center text-sm text-slate-500">Chưa có dữ liệu.</p> : null}</div>}
     {config.paginated && <div className="mt-4 flex items-center justify-between text-sm text-slate-500"><span>{total} kết quả</span><div className="flex items-center gap-2"><Button variant="outline" size="sm" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>Trước</Button><span>Trang {page}</span><Button variant="outline" size="sm" disabled={loading || page * 50 >= total} onClick={() => setPage(page + 1)}>Sau</Button></div></div>}
     {stagesFor && <div className="mt-6 rounded-2xl border border-[#e2e8f4] bg-white p-6"><div className="flex justify-between"><h2 className="font-semibold">Giai đoạn · {stagesFor.name}</h2><Button variant="ghost" size="sm" onClick={() => setStagesFor(null)}>Đóng</Button></div>{stageLoading ? <p className="mt-4 text-sm text-slate-500">Đang tải...</p> : <ol className="mt-4 space-y-2">{stages.map((stage, index) => <li key={stage.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f3f6fc] px-4 py-3 text-sm"><span>{stage.name}</span><span className="flex gap-1"><Button variant="ghost" size="sm" disabled={saving || index === 0} onClick={() => void changeStage(stage, 'up')} aria-label={`Di chuyển ${stage.name} lên`}>↑</Button><Button variant="ghost" size="sm" disabled={saving || index === stages.length - 1} onClick={() => void changeStage(stage, 'down')} aria-label={`Di chuyển ${stage.name} xuống`}>↓</Button><Button variant="ghost" size="sm" disabled={saving} onClick={() => void changeStage(stage, 'rename')}>Đổi tên</Button><Button variant="ghost" size="sm" disabled={saving} className="text-red-600" onClick={() => void changeStage(stage, 'delete')}>Xóa</Button></span></li>)}</ol>}<form className="mt-4 flex gap-2" onSubmit={addStage}><Input aria-label="Tên giai đoạn" value={stageName} onChange={e => setStageName(e.target.value)} placeholder="Tên giai đoạn mới" required /><Button disabled={saving || stageLoading} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">Thêm giai đoạn</Button></form></div>}

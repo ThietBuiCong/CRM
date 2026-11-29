@@ -35,6 +35,8 @@ public partial class CalendarEvent
 
     public virtual ICollection<CalendarEventAttendee> CalendarEventAttendees { get; set; } = new List<CalendarEventAttendee>();
 
+    public virtual ICollection<CalendarEventExternalAttendee> CalendarEventExternalAttendees { get; set; } = new List<CalendarEventExternalAttendee>();
+
     public virtual Company? Company { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;

@@ -79,7 +79,7 @@ public sealed class TasksController(CrmDbContext db) : ControllerBase
             return BadRequest(new { message = "Valid WorkspaceId and Title are required; StartDate cannot follow DueDate." });
         var status = request.Status is null ? "todo" : NormalizeStatus(request.Status);
         if (status is null)
-            return BadRequest(new { message = "Status must be todo, in_progress, done or cancelled." });
+            return BadRequest(new { message = "Status must be todo, in_progress, completed or cancelled." });
         if (!await CanEdit(request.WorkspaceId, userId, cancellationToken))
             return NotFound();
         if (request.OpportunityId.HasValue && !await db.Opportunities.AnyAsync(
@@ -119,7 +119,7 @@ public sealed class TasksController(CrmDbContext db) : ControllerBase
             return BadRequest(new { message = "Valid Title is required; StartDate cannot follow DueDate." });
         var status = request.Status is null ? task.Status : NormalizeStatus(request.Status);
         if (status is null)
-            return BadRequest(new { message = "Status must be todo, in_progress, done or cancelled." });
+            return BadRequest(new { message = "Status must be todo, in_progress, completed or cancelled." });
         if (request.OpportunityId.HasValue && !await db.Opportunities.AnyAsync(
                 x => x.Id == request.OpportunityId && x.WorkspaceId == task.WorkspaceId, cancellationToken))
             return BadRequest(new { message = "Opportunity must belong to the specified workspace." });
@@ -165,7 +165,7 @@ public sealed class TasksController(CrmDbContext db) : ControllerBase
             return Unauthorized();
         var status = NormalizeStatus(request.Status);
         if (status is null)
-            return BadRequest(new { message = "Status must be todo, in_progress, done or cancelled." });
+            return BadRequest(new { message = "Status must be todo, in_progress, completed or cancelled." });
         var task = await db.Tasks.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (task is null || !await CanEdit(task.WorkspaceId, userId, cancellationToken))
             return NotFound();
@@ -196,7 +196,7 @@ public sealed class TasksController(CrmDbContext db) : ControllerBase
     {
         "todo" => "todo",
         "in_progress" => "in_progress",
-        "done" => "done",
+        "done" or "completed" => "completed",
         "cancelled" => "cancelled",
         _ => null
     };

@@ -1,4 +1,4 @@
-import type { IncomingInvitation, Invitation, OpportunityOption, Option, PipelineOpportunity, RecordItem, Statistics, Workspace } from '@/types/crm'
+import type { CalendarInvitation, IncomingInvitation, Invitation, OpportunityOption, Option, PipelineOpportunity, RecordItem, Statistics, Workspace, WorkspaceMemberOption } from '@/types/crm'
 import { api } from './api'
 
 const endpoints: Record<string, { path: string; paginated?: boolean; queryOnItem?: boolean }> = {
@@ -46,8 +46,14 @@ export function acceptWorkspaceInvitation(token: string) {
 export function listIncomingInvitations() {
   return api<IncomingInvitation[]>('/invitations')
 }
+export function listCalendarInvitations() {
+  return api<CalendarInvitation[]>('/calendar-events/invitations')
+}
 export function respondToInvitation(id: string, response: 'accept' | 'reject') {
   return api<{ invitationId: string; status: string }>(`/invitations/${id}/${response}`, { method: 'POST' })
+}
+export function listWorkspaceMembers(workspaceId: string) {
+  return api<WorkspaceMemberOption[]>(`/workspaces/${workspaceId}/members`)
 }
 export function getStatistics(workspaceId: string) {
   return api<Statistics>(`/workspaces/${workspaceId}/statistics`)
@@ -98,11 +104,24 @@ export function reorderStages(pipelineId: string, stageIds: string[]) {
 export function listOpportunities(workspaceId: string) {
   return api<OpportunityOption[]>(`/opportunities?workspaceId=${encodeURIComponent(workspaceId)}`)
 }
-export function listPipelineOpportunities(workspaceId: string) {
-  return api<PipelineOpportunity[]>(`/opportunities?workspaceId=${encodeURIComponent(workspaceId)}`)
+export function listPipelineOpportunityDetails(workspaceId: string, pipelineId: string) {
+  const query = new URLSearchParams({ workspaceId, pipelineId })
+  return api<PipelineOpportunity[]>(`/opportunities/pipeline-details?${query}`)
 }
 export function moveOpportunity(id: string, stageId: string) {
-  return api<PipelineOpportunity>(`/opportunities/${id}/stage`, { method: 'PATCH', body: JSON.stringify({ stageId }) })
+  return api<Partial<PipelineOpportunity>>(`/opportunities/${id}/stage`, { method: 'PATCH', body: JSON.stringify({ stageId }) })
+}
+export function updateTaskStatus(id: string, status: string) {
+  return api<{ id: string; workspaceId: string; status: string; updatedAt: string }>(`/tasks/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
+}
+export function updateOpportunityStatus(id: string, status: string) {
+  return api<Partial<PipelineOpportunity>>(`/opportunities/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
 }
 export function saveActivity(kind: 'tasks' | 'calendar', id: string | undefined, body: object) {
   const path = kind === 'tasks' ? '/tasks' : '/calendar-events'
