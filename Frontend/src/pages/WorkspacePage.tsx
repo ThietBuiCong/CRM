@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, BarChart3, Building2, CalendarDays, CheckSquare, ChevronDown, GitBranch, Layers3, LogOut, PanelLeftClose, PanelLeftOpen, Target, UserRound, UsersRound } from 'lucide-react'
+import { ArrowUpRight, BarChart3, Building2, CalendarDays, CheckSquare, ChevronDown, ChartNoAxesCombined, GitBranch, Layers3, LogOut, PanelLeftClose, PanelLeftOpen, Target, UserRound, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import InvitationInbox from '@/components/InvitationInbox'
@@ -10,6 +10,7 @@ import type { Statistics, Workspace } from '@/types/crm'
 import UserAvatar from '@/components/UserAvatar'
 import RecordsPage from './RecordsPage'
 import ProfilePage from './ProfilePage'
+import ReportsPage from './ReportsPage'
 
 const links = [
   { to: '/dashboard', label: 'Tổng quan', icon: BarChart3, end: true },
@@ -20,6 +21,7 @@ const links = [
   { to: '/dashboard/tasks', label: 'Công việc', icon: CheckSquare },
   { to: '/dashboard/calendar', label: 'Lịch làm việc', icon: CalendarDays },
   { to: '/dashboard/members', label: 'Thành viên', icon: UsersRound },
+  { to: '/dashboard/reports', label: 'Báo cáo', icon: ChartNoAxesCombined },
 ]
 
 function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthSession; onLogout: () => void; onProfileUpdated: (user: Pick<AuthUser, 'fullName' | 'avatarUrl' | 'isOtpConfigured'>) => void }) {
@@ -102,7 +104,7 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
     </header>
     <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error} <button type="button" className="underline" onClick={() => void loadWorkspaces()}>Thử lại</button></div>}
-      {loading ? <p className="p-6 text-sm text-slate-500">Đang tải workspace...</p> : <Routes><Route index element={workspaceId ? <Overview workspaceId={workspaceId} userName={session.user.fullName} /> : null} /><Route path="profile" element={<ProfilePage onProfileUpdated={onProfileUpdated} />} /><Route path=":section" element={workspaceId ? <RecordsPage key={`${workspaceId}:${location.pathname}`} workspaceId={workspaceId} userRole={currentWorkspaceRole} /> : null} /></Routes>}
+      {loading ? <p className="p-6 text-sm text-slate-500">Đang tải workspace...</p> : <Routes><Route index element={workspaceId ? <Overview workspaceId={workspaceId} userName={session.user.fullName} /> : null} /><Route path="profile" element={<ProfilePage onProfileUpdated={onProfileUpdated} />} /><Route path="reports" element={workspaceId ? <ReportsPage workspaceId={workspaceId} /> : null} /><Route path=":section" element={workspaceId ? <RecordsPage key={`${workspaceId}:${location.pathname}`} workspaceId={workspaceId} userRole={currentWorkspaceRole} /> : null} /></Routes>}
     </main>
   </div>
 }

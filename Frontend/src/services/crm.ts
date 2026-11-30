@@ -1,4 +1,4 @@
-import type { CalendarInvitation, IncomingInvitation, Invitation, OpportunityOption, Option, PipelineOpportunity, RecordItem, Statistics, Workspace, WorkspaceMemberOption } from '@/types/crm'
+import type { CalendarInvitation, IncomingInvitation, Invitation, OpportunityOption, Option, PipelineOpportunity, RecordItem, Statistics, Workspace, WorkspaceMemberOption, WorkspaceReport } from '@/types/crm'
 import { api } from './api'
 
 const endpoints: Record<string, { path: string; paginated?: boolean; queryOnItem?: boolean }> = {
@@ -58,6 +58,9 @@ export function listWorkspaceMembers(workspaceId: string) {
 export function getStatistics(workspaceId: string) {
   return api<Statistics>(`/workspaces/${workspaceId}/statistics`)
 }
+export function getWorkspaceReport(workspaceId: string) {
+  return api<WorkspaceReport>(`/workspaces/${encodeURIComponent(workspaceId)}/report`)
+}
 export function listRecords(section: string, workspaceId: string, page: number) {
   const config = endpoint(section)
   const path = config.path.replace('{workspaceId}', workspaceId)
@@ -85,6 +88,26 @@ export function removeWorkspaceMember(workspaceId: string, userId: string) {
 }
 export function listPipelines(workspaceId: string) {
   return api<Option[]>(`/pipelines?workspaceId=${encodeURIComponent(workspaceId)}`)
+}
+export async function listOpportunityContacts(workspaceId: string) {
+  const contacts = new Map<string, { id: string; fullName: string; email: string | null }>()
+  let page = 1
+  let received = 0
+  let total: number
+  do {
+    const query = new URLSearchParams({ workspaceId, page: String(page), pageSize: '200' })
+    const result = await api<{ items: { id: string; fullName: string; email: string | null }[]; total: number }>(`/contacts?${query}`)
+    if (result.items.length === 0 && received < result.total)
+      throw new Error('Không thể tải đầy đủ danh sách khách hàng. Vui lòng thử lại.')
+    result.items.forEach(contact => contacts.set(contact.id, contact))
+    received += result.items.length
+    total = result.total
+    page++
+  } while (received < total)
+  return [...contacts.values()]
+}
+export function listOpportunityCompanies(workspaceId: string) {
+  return api<Option[]>(`/companies?workspaceId=${encodeURIComponent(workspaceId)}`)
 }
 export function listStages<T extends Option | RecordItem>(pipelineId: string) {
   return api<T[]>(`/pipelines/${pipelineId}/stages`)

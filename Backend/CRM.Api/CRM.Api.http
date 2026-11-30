@@ -163,6 +163,10 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/api/workspaces/{{workspaceId}}/statistics
 Authorization: Bearer {{token}}
 
+### Current workspace sales and task report (non-members receive 404)
+GET {{baseUrl}}/api/workspaces/{{workspaceId}}/report
+Authorization: Bearer {{token}}
+
 ### Workspace members and invitations
 POST {{baseUrl}}/api/workspaces/{{workspaceId}}/members
 Authorization: Bearer {{token}}

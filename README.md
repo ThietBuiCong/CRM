@@ -33,6 +33,48 @@ run `Backend/CRM.Api/Data/add_calendar_external_attendees.sql` in the Supabase S
 Editor. This stores addresses for display only; the application does not send email
 invitations.
 
+The opportunity form can optionally link a contact and a company from the same
+workspace. The task form can assign any number of current workspace members;
+search by name or email and browse five members per page. Selections remain
+selected across searches and pages. Assignees share one task status and do not
+receive assignment notifications.
+Existing opportunity and task-assignee tables are reused; no schema update is needed.
+
+## Workspace reports
+
+The **Báo cáo** page shows current, all-time workspace data. Conversion is won
+opportunities divided by won plus lost; it is unavailable when none are closed.
+Expected values are not actual revenue. A task is overdue when its status is
+`todo` or `in_progress` and its due time is earlier than the report time.
+Member counts reflect current assignments and current workspace members; a task
+assigned to multiple members appears in each member's count. Unassigned tasks are
+reported separately.
+All workspace members can view the report, as with the existing workspace data.
+
+Run the report tests with `dotnet test Backend\CRM.Api.Tests\CRM.Api.Tests.csproj`.
+They exercise the calculations and access checks using in-memory data and verify
+PostgreSQL query translation without connecting to a database.
+
+## Database backup and recovery
+
+Database backup and restoration are managed outside the CRM application. In
+Supabase Dashboard, open **Database → Backups** and check whether backups and
+the desired retention are available for the project's plan. Supabase documents
+daily backups for Pro, Team and Enterprise; Free projects should regularly make
+logical exports using the [Supabase CLI](https://supabase.com/docs/reference/cli/supabase-db-dump).
+Point-in-time recovery is a paid add-on on eligible plans. Check the current
+[Supabase backup documentation](https://supabase.com/docs/guides/platform/backups)
+and your project's settings; this application does not verify backup status.
+
+Store exports outside the repository in access-controlled, encrypted storage;
+never commit backups or credentials. Database backups do not include files in
+Supabase Storage, so back up those separately when used. Verify recovery by
+restoring an approved backup into a **separate test project/database**, then
+checking schema and representative records with the team. Do not restore into
+the shared project without explicit approval: restoration replaces current
+data and may cause downtime. A workspace archive is not a database backup.
+The application's admin backup/restore endpoints remain unconfigured.
+
 ## OTP and password change
 
 Before deploying the OTP feature, apply `Backend/CRM.Api/Data/add_user_otp_columns.sql` to the PostgreSQL database. The API encrypts authenticator secrets with ASP.NET Core Data Protection. In production, configure `DataProtection__KeysPath` to a persistent, access-controlled directory (shared by API instances); losing the key ring makes saved OTP secrets unreadable.

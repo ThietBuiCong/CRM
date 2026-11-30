@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using CRM.Api.Data;
+using CRM.Api.Business.Interface;
+using CRM.Api.DTOs.Reports;
 using CRM.Api.Models;
 using CRM.Api.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -203,6 +205,19 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
             tasks = await db.Tasks.CountAsync(x => x.WorkspaceId == id, cancellationToken),
             events = await db.CalendarEvents.CountAsync(x => x.WorkspaceId == id, cancellationToken)
         });
+    }
+
+    /// <summary>Returns current sales and task statistics for a workspace member.</summary>
+    [HttpGet("{id:guid}/report")]
+    [ProducesResponseType<WorkspaceReportResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Report(Guid id, [FromServices] IWorkspaceReportService reports, CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(out var userId))
+            return Unauthorized();
+        if (!await IsMember(id, userId, cancellationToken))
+            return NotFound();
+        return Ok(await reports.GetAsync(id, cancellationToken));
     }
 
     [HttpPost("{workspaceId:guid}/members")]

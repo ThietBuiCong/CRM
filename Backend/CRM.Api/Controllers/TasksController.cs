@@ -133,14 +133,20 @@ public sealed class TasksController(CrmDbContext db) : ControllerBase
         task.StartDate = request.StartDate?.UtcDateTime;
         task.DueDate = request.DueDate?.UtcDateTime;
         task.UpdatedAt = DateTime.UtcNow;
-        db.TaskAssignees.RemoveRange(task.TaskAssignees);
-        task.TaskAssignees.Clear();
-        foreach (var assigneeId in request.AssigneeUserIds.Distinct())
-            task.TaskAssignees.Add(new TaskAssignee
+        var assigneeIds = request.AssigneeUserIds.Distinct().ToList();
+        foreach (var assignment in task.TaskAssignees.Where(x => !assigneeIds.Contains(x.UserId)).ToList())
+        {
+            task.TaskAssignees.Remove(assignment);
+            db.TaskAssignees.Remove(assignment);
+        }
+        foreach (var assigneeId in assigneeIds.Where(id => !task.TaskAssignees.Any(x => x.UserId == id)))
+            db.TaskAssignees.Add(new TaskAssignee
             {
                 Id = Guid.NewGuid(), TaskId = task.Id, UserId = assigneeId,
-                IsPrimary = task.TaskAssignees.Count == 0, AssignedAt = DateTime.UtcNow
+                IsPrimary = false, AssignedAt = DateTime.UtcNow
             });
+        if (assigneeIds.Count > 0 && !task.TaskAssignees.Any(x => x.IsPrimary))
+            task.TaskAssignees.Single(x => x.UserId == assigneeIds[0]).IsPrimary = true;
         await db.SaveChangesAsync(cancellationToken);
         return Ok(ToResponse(task));
     }

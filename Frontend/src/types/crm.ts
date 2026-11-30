@@ -25,6 +25,20 @@ export interface CalendarInvitation {
   invitedAt: string
 }
 export type Statistics = Record<'contacts' | 'companies' | 'opportunities' | 'tasks' | 'events' | 'members' | 'pipelines', number>
+export interface WorkspaceReport {
+  asOf: string
+  opportunities: {
+    total: number
+    open: number
+    won: number
+    lost: number
+    openExpectedValue: number
+    wonExpectedValue: number
+    conversionRate: number | null
+  }
+  tasks: { total: number; completed: number; overdue: number; unassigned: number }
+  members: { userId: string; fullName: string; assigned: number; completed: number; overdue: number }[]
+}
 export interface Option { id: string; name: string }
 export interface PipelineStage extends Option {
   pipelineId: string
