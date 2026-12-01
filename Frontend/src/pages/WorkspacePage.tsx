@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, BarChart3, Building2, CalendarDays, CheckSquare, ChevronDown, ChartNoAxesCombined, GitBranch, Layers3, LogOut, PanelLeftClose, PanelLeftOpen, Target, UserRound, UsersRound } from 'lucide-react'
+import type { ReactElement } from 'react'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import { ArrowUpRight, BarChart3, Building2, CalendarDays, CheckSquare, ChevronDown, GitBranch, LogOut, PanelLeftClose, PanelLeftOpen, Target, UserRound, UsersRound } from 'lucide-react'
+import { Tooltip } from 'radix-ui'
+import BrandMark from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import InvitationInbox from '@/components/InvitationInbox'
@@ -10,7 +13,7 @@ import type { Statistics, Workspace } from '@/types/crm'
 import UserAvatar from '@/components/UserAvatar'
 import RecordsPage from './RecordsPage'
 import ProfilePage from './ProfilePage'
-import ReportsPage from './ReportsPage'
+import ReportsSection from './ReportsPage'
 
 const links = [
   { to: '/dashboard', label: 'Tổng quan', icon: BarChart3, end: true },
@@ -21,8 +24,19 @@ const links = [
   { to: '/dashboard/tasks', label: 'Công việc', icon: CheckSquare },
   { to: '/dashboard/calendar', label: 'Lịch làm việc', icon: CalendarDays },
   { to: '/dashboard/members', label: 'Thành viên', icon: UsersRound },
-  { to: '/dashboard/reports', label: 'Báo cáo', icon: ChartNoAxesCombined },
 ]
+
+function SidebarTooltip({ label, expanded, children }: { label: string; expanded: boolean; children: ReactElement }) {
+  return <Tooltip.Root>
+    <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
+    {!expanded && <Tooltip.Portal>
+      <Tooltip.Content side="right" sideOffset={12} collisionPadding={12} className="z-50 hidden rounded-xl border border-[#dce5f5] bg-white px-3.5 py-2 text-sm font-medium text-[#17264a] shadow-[0_8px_24px_rgba(16,28,67,0.16)] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 lg:block">
+        {label}
+        <Tooltip.Arrow className="fill-white" />
+      </Tooltip.Content>
+    </Tooltip.Portal>}
+  </Tooltip.Root>
+}
 
 function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthSession; onLogout: () => void; onProfileUpdated: (user: Pick<AuthUser, 'fullName' | 'avatarUrl' | 'isOtpConfigured'>) => void }) {
   const location = useLocation()
@@ -69,19 +83,21 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
     : links.find(link => link.to === location.pathname)?.label ?? 'Workspace'
   const currentWorkspaceRole = workspaces.find(workspace => workspace.id === workspaceId)?.role ?? 'viewer'
   return <div className={`min-h-screen bg-[#eef2f8] text-[#17264a] motion-safe:transition-[padding] ${sidebarExpanded ? 'lg:pl-60' : 'lg:pl-16'}`}>
+    <Tooltip.Provider delayDuration={250}>
     <aside className={`bg-[#1d337f] lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:flex-col lg:items-center lg:overflow-hidden motion-safe:transition-[width] ${sidebarExpanded ? 'lg:w-60' : 'lg:w-16'}`}>
-      <Link to="/workspaces" aria-label="Chọn workspace" title="Chọn workspace" className={`hidden items-center gap-3 lg:flex ${sidebarExpanded ? 'w-full px-3 py-2' : 'm-2'}`}><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-[#243d9a] shadow-sm"><Layers3 className="size-5" /></span>{sidebarExpanded && <span className="whitespace-nowrap text-sm font-semibold text-white">Workspace</span>}</Link>
-      <nav id="crm-sidebar-navigation" className={`flex items-center gap-1 overflow-x-auto px-2 py-2 lg:mt-4 lg:min-h-0 lg:w-full lg:flex-col lg:gap-2 lg:overflow-x-hidden lg:overflow-y-auto ${sidebarExpanded ? 'lg:items-stretch' : 'lg:items-center'}`} aria-label="CRM">{links.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} aria-label={label} title={label} className={({ isActive }) => `flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${sidebarExpanded ? 'lg:h-10 lg:w-full' : 'lg:size-10 lg:justify-center lg:p-0'} ${isActive ? 'bg-white/20 text-white' : 'text-blue-100/70 hover:bg-white/10 hover:text-white'}`}><Icon className="size-[18px] shrink-0" /><span className={`whitespace-nowrap ${sidebarExpanded ? '' : 'lg:sr-only'}`}>{label}</span></NavLink>)}</nav>
+      <SidebarTooltip label="Chọn workspace" expanded={sidebarExpanded}><Link to="/workspaces" aria-label="Chọn workspace" className={`hidden items-center gap-3 lg:flex ${sidebarExpanded ? 'w-full px-3 py-2' : 'm-2'}`}><BrandMark className="size-11 shadow-sm" />{sidebarExpanded && <span className="whitespace-nowrap text-sm font-semibold text-white">Workspace</span>}</Link></SidebarTooltip>
+      <nav id="crm-sidebar-navigation" className={`flex items-center gap-1 overflow-x-auto px-2 py-2 lg:mt-4 lg:min-h-0 lg:w-full lg:flex-col lg:gap-2 lg:overflow-x-hidden lg:overflow-y-auto ${sidebarExpanded ? 'lg:items-stretch' : 'lg:items-center'}`} aria-label="CRM">{links.map(({ to, label, icon: Icon, end }) => <SidebarTooltip key={to} label={label} expanded={sidebarExpanded}><NavLink to={to} end={end} aria-label={label} className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${sidebarExpanded ? 'lg:h-10 lg:w-full' : 'lg:size-10 lg:justify-center lg:p-0'} ${(end ? location.pathname === to : location.pathname === to || location.pathname.startsWith(`${to}/`)) ? 'bg-white/20 text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}><Icon className="size-[18px] shrink-0" /><span className={`whitespace-nowrap ${sidebarExpanded ? '' : 'lg:sr-only'}`}>{label}</span></NavLink></SidebarTooltip>)}</nav>
       <div className="mt-auto hidden w-full flex-col gap-1 px-2 pb-4 lg:flex">
-        <button type="button" aria-label={sidebarExpanded ? 'Thu gọn sidebar' : 'Mở rộng sidebar'} aria-expanded={sidebarExpanded} aria-controls="crm-sidebar-navigation" title={sidebarExpanded ? 'Thu gọn sidebar' : 'Mở rộng sidebar'} onClick={() => setSidebarExpanded(expanded => !expanded)} className={`flex h-10 items-center gap-3 rounded-xl text-sm text-blue-100/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${sidebarExpanded ? 'w-full px-3' : 'w-10 justify-center self-center'}`}>
+        <SidebarTooltip label="Mở rộng sidebar" expanded={sidebarExpanded}><button type="button" aria-label={sidebarExpanded ? 'Thu gọn sidebar' : 'Mở rộng sidebar'} aria-expanded={sidebarExpanded} aria-controls="crm-sidebar-navigation" onClick={() => setSidebarExpanded(expanded => !expanded)} className={`flex h-10 items-center gap-3 rounded-xl text-sm text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${sidebarExpanded ? 'w-full px-3' : 'w-10 justify-center self-center'}`}>
           {sidebarExpanded ? <PanelLeftClose className="size-[18px] shrink-0" /> : <PanelLeftOpen className="size-[18px] shrink-0" />}
           {sidebarExpanded && <span className="whitespace-nowrap">Thu gọn</span>}
-        </button>
-        <Button variant="ghost" aria-label="Đăng xuất" title="Đăng xuất" onClick={onLogout} className={`h-10 text-blue-100/70 hover:bg-white/10 hover:text-white ${sidebarExpanded ? 'w-full justify-start gap-3 px-3' : 'w-10 self-center p-0'}`}><LogOut className="size-[18px]" />{sidebarExpanded && <span>Đăng xuất</span>}</Button>
+        </button></SidebarTooltip>
+        <SidebarTooltip label="Đăng xuất" expanded={sidebarExpanded}><Button variant="ghost" aria-label="Đăng xuất" onClick={onLogout} className={`h-10 text-white/75 hover:bg-white/10 hover:text-white ${sidebarExpanded ? 'w-full justify-start gap-3 px-3' : 'w-10 self-center p-0'}`}><LogOut className="size-[18px]" />{sidebarExpanded && <span>Đăng xuất</span>}</Button></SidebarTooltip>
       </div>
     </aside>
+    </Tooltip.Provider>
     <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-[#e1e8f2] bg-white px-4 py-3 sm:px-7">
-      <Link to="/workspaces" className="mr-1 text-lg font-bold tracking-tight text-[#101c43]">CRM<span className="text-[#5268b0]">.</span></Link>
+      <Link to="/workspaces" className="mr-1 flex items-center gap-2 text-lg font-bold tracking-tight text-[#101c43]"><BrandMark /><span>CRM<span className="text-[#5268b0]">.</span></span></Link>
       <label className="sr-only" htmlFor="workspace-select">Chọn workspace</label><Select id="workspace-select" value={workspaceId} onValueChange={value => { setWorkspaceId(value); setSearchParams({ workspaceId: value }) }} options={workspaces.length === 0 ? [{ value: '', label: 'Đang tải workspace' }] : workspaces.map(w => ({ value: w.id, label: w.name }))} className="h-9 w-auto max-w-48 rounded-full text-xs font-medium text-[#243d9a]" />
       <span className="hidden text-sm text-[#9aa8bb] md:inline">/</span><span className="hidden text-sm text-[#718096] md:inline">{currentPage}</span>
       <div className="ml-auto flex items-center gap-2">
@@ -104,7 +120,7 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
     </header>
     <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error} <button type="button" className="underline" onClick={() => void loadWorkspaces()}>Thử lại</button></div>}
-      {loading ? <p className="p-6 text-sm text-slate-500">Đang tải workspace...</p> : <Routes><Route index element={workspaceId ? <Overview workspaceId={workspaceId} userName={session.user.fullName} /> : null} /><Route path="profile" element={<ProfilePage onProfileUpdated={onProfileUpdated} />} /><Route path="reports" element={workspaceId ? <ReportsPage workspaceId={workspaceId} /> : null} /><Route path=":section" element={workspaceId ? <RecordsPage key={`${workspaceId}:${location.pathname}`} workspaceId={workspaceId} userRole={currentWorkspaceRole} /> : null} /></Routes>}
+      {loading ? <p className="p-6 text-sm text-slate-500">Đang tải workspace...</p> : <Routes><Route index element={workspaceId ? <Overview workspaceId={workspaceId} userName={session.user.fullName} /> : null} /><Route path="profile" element={<ProfilePage onProfileUpdated={onProfileUpdated} />} /><Route path="reports" element={<Navigate to={`/dashboard${location.search}`} replace />} /><Route path=":section" element={workspaceId ? <RecordsPage key={`${workspaceId}:${location.pathname}`} workspaceId={workspaceId} userRole={currentWorkspaceRole} /> : null} /></Routes>}
     </main>
   </div>
 }
@@ -127,6 +143,7 @@ function Overview({ workspaceId, userName }: { workspaceId: string; userName: st
   ] as const
   return <>
     <div className="mb-5"><p className="text-xs font-semibold tracking-[.15em] text-[#5268b0]">KHÔNG GIAN LÀM VIỆC</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#101c43]">Xin chào, {userName}</h1><p className="mt-1 text-sm text-[#8493aa]">Tổng quan hoạt động của bạn, tất cả ở một nơi.</p></div>
+    <ReportsSection workspaceId={workspaceId} />
     {error ? <p role="alert" className="rounded-2xl bg-white p-6 text-sm text-red-700">{error}</p> : !stats ? <p className="rounded-2xl bg-white p-6 text-sm text-[#718096]">Đang tải báo cáo...</p> : <>
       <div className="grid gap-4 lg:grid-cols-[190px_minmax(0,1fr)_250px]">
         <section className="rounded-2xl bg-white p-5"><h2 className="text-sm font-semibold">Không gian</h2><p className="mt-1 text-xs text-[#9aa8bb]">Truy cập nhanh</p><div className="mt-5 space-y-1">{metrics.map(({ key, label, to }) => <Link key={key} to={to} className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[#52627c] hover:bg-[#eff4ff] hover:text-[#243d9a]"><span>{label}</span><span className="text-xs text-[#9baac0]">{stats[key]}</span></Link>)}</div></section>

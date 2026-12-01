@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowRight, Check, Layers3, Mail } from 'lucide-react'
+import { ArrowRight, Check, Mail } from 'lucide-react'
+import BrandMark from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { acceptWorkspaceInvitation } from '@/services/crm'
@@ -31,7 +32,7 @@ function InvitationPage({ session }: { session: AuthSession | null }) {
   return <main className="grid min-h-screen place-items-center bg-[#f7f8fc] px-5 py-12 text-[#17264a]">
     <Card className="w-full max-w-md rounded-3xl border-[#e7ebf3] bg-white py-0 ring-0 shadow-[0_24px_70px_-45px_#243d9a]">
       <CardContent className="p-8 sm:p-10">
-        <span className="grid size-12 place-items-center rounded-2xl bg-[#eaf1ff] text-[#243d9a]"><Layers3 className="size-5" /></span>
+        <BrandMark className="size-12" />
         <p className="mt-7 text-xs font-bold tracking-[.16em] text-[#5268b0]">LỜI MỜI WORKSPACE</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Tham gia cùng đội ngũ</h1>
         <p className="mt-3 text-sm leading-6 text-[#718096]">Chấp nhận lời mời để bắt đầu cộng tác trong workspace. Hãy đăng nhập bằng đúng email đã nhận lời mời.</p>

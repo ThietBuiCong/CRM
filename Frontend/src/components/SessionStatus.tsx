@@ -1,4 +1,5 @@
-import { AlertCircle, Layers3, LoaderCircle, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AlertCircle, LoaderCircle, RefreshCw, ShieldCheck } from 'lucide-react'
+import BrandMark from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 
 interface SessionStatusProps {
@@ -10,7 +11,7 @@ export default function SessionStatus({ error, onRetry }: SessionStatusProps) {
   return <main className="flex min-h-screen items-center justify-center bg-[#f5f7fc] px-5 py-12 text-[#101c43]">
     <div className="w-full max-w-md text-center">
       <div className="mb-8 inline-flex items-center gap-2 text-xl font-bold tracking-tight">
-        <span className="grid size-10 place-items-center rounded-xl bg-[#243d9a] text-white"><Layers3 className="size-5" /></span>
+        <BrandMark className="size-10" />
         CRM<span className="-ml-2 text-[#5268b0]">.</span>
       </div>
       <section role={error ? 'alert' : 'status'} aria-live="polite" aria-busy={!error} className="rounded-3xl border border-[#e2e8f4] bg-white px-7 py-10 shadow-[0_24px_70px_-35px_#243d9a] sm:px-10">

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, Layers3 } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import BrandMark from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -38,7 +39,7 @@ function SignupPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
     <div className="w-full max-w-md">
       <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm text-[#243d9a]"><ArrowLeft className="size-4" /> Trang chủ</Link>
       <div className="rounded-3xl border border-[#e2e8f4] bg-white p-7 shadow-[0_24px_70px_-35px_#243d9a] sm:p-10">
-        <div className="mb-7 grid size-11 place-items-center rounded-xl bg-[#243d9a] text-white"><Layers3 className="size-5" /></div>
+        <BrandMark className="mb-7 size-11" />
         <p className="text-xs font-semibold tracking-[.16em] text-[#243d9a]">BẮT ĐẦU CÙNG CRM</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tạo tài khoản</h1>
         <p className="mt-3 text-sm leading-6 text-slate-500">Kết nối đội ngũ và quản lý khách hàng trong một không gian.</p>

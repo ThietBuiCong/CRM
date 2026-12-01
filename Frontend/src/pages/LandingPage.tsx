@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowRight, BarChart3, CalendarDays, Check, CircleDot, GitBranch, Layers3, UsersRound } from 'lucide-react'
+import { ArrowDown, ArrowRight, BarChart3, CalendarDays, Check, CircleDot, GitBranch, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import BrandMark from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -17,7 +18,7 @@ function LandingPage() {
       <header className="border-b border-[#e2e8f4] bg-white/90">
         <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-5 px-5 sm:px-8" aria-label="Điều hướng chính">
           <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <span className="grid size-9 place-items-center rounded-xl bg-[#243d9a] text-white"><Layers3 className="size-5" /></span> CRM<span className="text-[#5268b0]">.</span>
+            <BrandMark /> CRM<span className="text-[#5268b0]">.</span>
           </Link>
           <div className="hidden items-center gap-8 text-sm font-medium text-[#52627c] md:flex">
             <a href="#features" className="hover:text-[#243d9a]">Tính năng</a>
