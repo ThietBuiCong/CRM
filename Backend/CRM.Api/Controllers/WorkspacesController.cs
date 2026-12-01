@@ -14,7 +14,7 @@ namespace CRM.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/workspaces")]
-public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
+public sealed class WorkspacesController(CrmDbContext db, IBillingService billing) : ControllerBase
 {
     [HttpPost("personal")]
     public async Task<IActionResult> EnsurePersonalWorkspace(CancellationToken cancellationToken)
@@ -37,6 +37,12 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
             await transaction.CommitAsync(cancellationToken);
             return Ok(ToResponse(existing));
         }
+
+        var policy = await billing.GetPolicyForUserAsync(userId, cancellationToken);
+        var ownedCount = await db.Workspaces.CountAsync(
+            x => x.CreatedBy == userId && !x.IsArchived, cancellationToken);
+        if (policy.WorkspaceLimit is int workspaceLimit && ownedCount >= workspaceLimit)
+            return PaymentRequired("Gói thường giới hạn 2 workspace. Hãy nâng cấp để tạo thêm workspace.");
 
         var now = DateTime.UtcNow;
         var workspace = new Workspace
@@ -62,6 +68,17 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
             return Unauthorized();
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 150)
             return BadRequest(new { message = "Name is required and must be at most 150 characters." });
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM users WHERE id = {userId} FOR UPDATE", cancellationToken);
+        if (!await db.Users.AnyAsync(x => x.Id == userId, cancellationToken))
+            return Unauthorized();
+        var policy = await billing.GetPolicyForUserAsync(userId, cancellationToken);
+        var ownedCount = await db.Workspaces.CountAsync(
+            x => x.CreatedBy == userId && !x.IsArchived, cancellationToken);
+        if (policy.WorkspaceLimit is int workspaceLimit && ownedCount >= workspaceLimit)
+            return PaymentRequired("Gói thường giới hạn 2 workspace. Hãy nâng cấp để tạo thêm workspace.");
+
         var now = DateTime.UtcNow;
         var workspace = new Workspace
         {
@@ -74,6 +91,7 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
             Id = Guid.NewGuid(), WorkspaceId = workspace.Id, UserId = userId, Role = "owner", JoinedAt = now
         });
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = workspace.Id }, ToResponse(workspace));
     }
 
@@ -148,12 +166,24 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
             return Unauthorized();
         if (!await IsWorkspaceAdmin(id, userId, cancellationToken))
             return NotFound();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM workspaces WHERE id = {id} FOR UPDATE", cancellationToken);
         var workspace = await db.Workspaces.SingleOrDefaultAsync(x => x.Id == id && !x.IsArchived, cancellationToken);
         if (workspace is null)
             return NotFound();
-        workspace.IsArchived = true;
-        workspace.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(cancellationToken);
+        var policy = await billing.GetPolicyForUserAsync(workspace.CreatedBy, cancellationToken);
+        if (policy.CanArchiveWorkspaces)
+        {
+            workspace.IsArchived = true;
+            workspace.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        else
+        {
+            await PermanentlyDeleteWorkspaceAsync(id, cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
         return NoContent();
     }
 
@@ -167,6 +197,9 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
         var workspace = await db.Workspaces.SingleOrDefaultAsync(x => x.Id == id && x.IsArchived, cancellationToken);
         if (workspace is null)
             return NotFound();
+        var policy = await billing.GetPolicyForUserAsync(workspace.CreatedBy, cancellationToken);
+        if (!policy.CanArchiveWorkspaces)
+            return PaymentRequired("Chỉ gói Premium mới có thể khôi phục workspace đã lưu trữ.");
         workspace.IsArchived = false;
         workspace.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
@@ -227,21 +260,39 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
             return Unauthorized();
         if (!await IsWorkspaceAdmin(workspaceId, currentUserId, cancellationToken))
             return NotFound();
-        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == request.UserId, cancellationToken);
-        if (user is null)
-            return NotFound();
-        if (await db.WorkspaceMembers.AnyAsync(x => x.WorkspaceId == workspaceId && x.UserId == request.UserId, cancellationToken))
-            return Conflict(new { message = "User is already a workspace member." });
         var role = NormalizeRole(request.Role);
         if (role is null)
             return BadRequest(new { message = "Role must be editor or viewer." });
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM workspaces WHERE id = {workspaceId} FOR UPDATE", cancellationToken);
+        if (!await db.Workspaces.AnyAsync(x => x.Id == workspaceId && !x.IsArchived, cancellationToken))
+            return NotFound();
+        if (await db.WorkspaceMembers.AnyAsync(
+                x => x.WorkspaceId == workspaceId && x.UserId == request.UserId, cancellationToken))
+            return Conflict(new { message = "User is already a workspace member." });
+
+        var policy = await billing.GetPolicyForWorkspaceAsync(workspaceId, cancellationToken);
+        var now = DateTime.UtcNow;
+        var reservedSeats = await db.WorkspaceMembers.CountAsync(x => x.WorkspaceId == workspaceId, cancellationToken)
+            + await db.WorkspaceInvitations.CountAsync(
+                x => x.WorkspaceId == workspaceId && x.Status == "pending" && x.ExpiresAt > now,
+                cancellationToken);
+        if (policy.MemberLimit is int memberLimit && reservedSeats >= memberLimit)
+            return PaymentRequired($"Workspace đã đạt giới hạn {memberLimit} thành viên của gói {policy.PlanName}. Hãy nâng cấp gói.");
+
+        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == request.UserId, cancellationToken);
+        if (user is null)
+            return NotFound();
         var member = new WorkspaceMember
         {
             Id = Guid.NewGuid(), WorkspaceId = workspaceId, UserId = request.UserId,
-            Role = role, JoinedAt = DateTime.UtcNow
+            Role = role, JoinedAt = now
         };
         db.WorkspaceMembers.Add(member);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Created($"/api/workspaces/{workspaceId}/members/{user.Id}",
             new WorkspaceMemberResponse(user.Id, user.Email, user.FullName, user.AvatarUrl, member.Role,
                 member.JoinedAt, false));
@@ -340,14 +391,29 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
         var email = request.Email.Trim().ToLowerInvariant();
         if (!email.Contains('@'))
             return BadRequest(new { message = "A valid email is required." });
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM workspaces WHERE id = {workspaceId} FOR UPDATE", cancellationToken);
+        if (!await db.Workspaces.AnyAsync(x => x.Id == workspaceId && !x.IsArchived, cancellationToken))
+            return NotFound();
+        var policy = await billing.GetPolicyForWorkspaceAsync(workspaceId, cancellationToken);
+        var now = DateTime.UtcNow;
+        var reservedSeats = await db.WorkspaceMembers.CountAsync(x => x.WorkspaceId == workspaceId, cancellationToken)
+            + await db.WorkspaceInvitations.CountAsync(
+                x => x.WorkspaceId == workspaceId && x.Status == "pending" && x.ExpiresAt > now,
+                cancellationToken);
+        if (policy.MemberLimit is int memberLimit && reservedSeats >= memberLimit)
+            return PaymentRequired($"Workspace đã đạt giới hạn {memberLimit} thành viên của gói {policy.PlanName}. Hãy nâng cấp gói.");
+
         var invitation = new WorkspaceInvitation
         {
             Id = Guid.NewGuid(), WorkspaceId = workspaceId, InvitedBy = userId,
             Email = email, Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant(),
-            Status = "pending", ExpiresAt = DateTime.UtcNow.AddDays(7), CreatedAt = DateTime.UtcNow
+            Status = "pending", ExpiresAt = now.AddDays(7), CreatedAt = now
         };
         db.WorkspaceInvitations.Add(invitation);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return CreatedAtAction(nameof(GetInvitations), new { workspaceId },
             new InvitationResponse(invitation.Id, invitation.WorkspaceId, invitation.Email,
                 invitation.Status, invitation.ExpiresAt, invitation.CreatedAt, invitation.Token));
@@ -432,25 +498,37 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
             return NotFound();
         if (!string.Equals(invitation.Email, email, StringComparison.OrdinalIgnoreCase))
             return Forbid();
-        if (status == "accepted" && await db.Workspaces.AnyAsync(
-                x => x.Id == invitation.WorkspaceId && x.IsArchived, cancellationToken))
-            return NotFound();
+        if (status == "accepted")
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT id FROM workspaces WHERE id = {invitation.WorkspaceId} FOR UPDATE", cancellationToken);
+            if (!await db.Workspaces.AnyAsync(
+                    x => x.Id == invitation.WorkspaceId && !x.IsArchived, cancellationToken))
+                return NotFound();
+        }
 
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT id FROM users WHERE id = {userId} FOR UPDATE", cancellationToken);
         if (!await db.Users.AnyAsync(x => x.Id == userId, cancellationToken))
             return Unauthorized();
 
-        invitation.Status = status;
-        if (status == "accepted" && !await db.WorkspaceMembers.AnyAsync(
-                x => x.WorkspaceId == invitation.WorkspaceId && x.UserId == userId, cancellationToken))
+        var alreadyMember = await db.WorkspaceMembers.AnyAsync(
+            x => x.WorkspaceId == invitation.WorkspaceId && x.UserId == userId, cancellationToken);
+        if (status == "accepted" && !alreadyMember)
         {
+            var policy = await billing.GetPolicyForWorkspaceAsync(invitation.WorkspaceId, cancellationToken);
+            var memberCount = await db.WorkspaceMembers.CountAsync(
+                x => x.WorkspaceId == invitation.WorkspaceId, cancellationToken);
+            if (policy.MemberLimit is int memberLimit && memberCount >= memberLimit)
+                return PaymentRequired($"Workspace đã đạt giới hạn {memberLimit} thành viên của gói {policy.PlanName}. Hãy đề nghị chủ workspace nâng cấp gói.");
+
             db.WorkspaceMembers.Add(new WorkspaceMember
             {
                 Id = Guid.NewGuid(), WorkspaceId = invitation.WorkspaceId, UserId = userId,
                 Role = "editor", JoinedAt = DateTime.UtcNow
             });
         }
+        invitation.Status = status;
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -476,6 +554,58 @@ public sealed class WorkspacesController(CrmDbContext db) : ControllerBase
 
     private Task<bool> IsWorkspaceAdmin(Guid workspaceId, Guid userId, CancellationToken ct) =>
         WorkspaceAccess.IsOwnerAsync(db, workspaceId, userId, cancellationToken: ct);
+
+    private async System.Threading.Tasks.Task PermanentlyDeleteWorkspaceAsync(Guid workspaceId, CancellationToken cancellationToken)
+    {
+        await db.CalendarEventExternalAttendees
+            .Where(x => x.Event.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.CalendarEventAttendees
+            .Where(x => x.Event.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.TaskAssignees
+            .Where(x => x.Task.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.OpportunityMembers
+            .Where(x => x.Opportunity.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.CalendarEvents
+            .Where(x => x.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.Tasks
+            .Where(x => x.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.Opportunities
+            .Where(x => x.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.Contacts
+            .Where(x => x.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.Companies
+            .Where(x => x.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.PipelineStages
+            .Where(x => x.Pipeline.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.Pipelines
+            .Where(x => x.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.AuditLogs
+            .Where(x => x.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.WorkspaceInvitations
+            .Where(x => x.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.WorkspaceMembers
+            .Where(x => x.WorkspaceId == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.Workspaces
+            .Where(x => x.Id == workspaceId)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private ObjectResult PaymentRequired(string message) =>
+        StatusCode(StatusCodes.Status402PaymentRequired, new { message, billingUrl = "/billing" });
 
     private static string? NormalizeRole(string? role) => role?.Trim().ToLowerInvariant() switch
     {

@@ -129,6 +129,22 @@ Authorization: Bearer {{token}}
 POST {{baseUrl}}/api/workspaces/personal
 Authorization: Bearer {{token}}
 
+### Public billing plans
+GET {{baseUrl}}/api/billing/plans
+
+### Current account billing status
+GET {{baseUrl}}/api/billing/me
+Authorization: Bearer {{token}}
+
+### Internal card-mode checkout; use an unused current Authenticator OTP
+POST {{baseUrl}}/api/billing/purchase
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"billingTypeId":1,"otpCode":"123456"}
+
+### Upgrade from Gold to Premium by changing billingTypeId to 2 and entering a fresh OTP
+
 ###
 POST {{baseUrl}}/api/workspaces
 Authorization: Bearer {{token}}

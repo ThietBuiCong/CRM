@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import BrandMark from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +9,8 @@ import type { AuthSession } from '@/types/auth'
 import { ApiError, register } from '@/services/auth'
 
 function SignupPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
+  const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -51,7 +53,7 @@ function SignupPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
           {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <Button type="submit" disabled={loading} className="h-11 w-full bg-[#243d9a] text-white hover:bg-[#1c327f]">{loading ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'} <ArrowRight /></Button>
         </form>
-        <p className="mt-6 text-center text-sm text-slate-500">Đã có tài khoản? <Link to="/login" className="font-semibold text-[#243d9a] hover:underline">Đăng nhập</Link></p>
+        <p className="mt-6 text-center text-sm text-slate-500">Đã có tài khoản? <Link to="/login" state={from ? { from } : undefined} className="font-semibold text-[#243d9a] hover:underline">Đăng nhập</Link></p>
       </div>
     </div>
   </main>

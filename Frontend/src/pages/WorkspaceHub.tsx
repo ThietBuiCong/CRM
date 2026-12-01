@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Archive, ArchiveRestore, ArrowRight, BriefcaseBusiness, Check, Copy, LogOut, MailPlus, Pencil, Plus, UsersRound } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowRight, BriefcaseBusiness, Check, Copy, CreditCard, LogOut, MailPlus, Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
 import BrandMark from '@/components/BrandMark'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,8 @@ import { Label } from '@/components/ui/label'
 import UserAvatar from '@/components/UserAvatar'
 import OtpWarning from '@/components/OtpWarning'
 import { archiveWorkspace, createWorkspace, createWorkspaceInvitation, listArchivedWorkspaces, listWorkspaces, restoreWorkspace, updateWorkspace } from '@/services/crm'
+import { getBillingAccount, type BillingAccount } from '@/services/billing'
+import { ApiError } from '@/services/api'
 import type { AuthSession } from '@/types/auth'
 import type { Invitation, Workspace } from '@/types/crm'
 
@@ -18,9 +20,12 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
   const navigate = useNavigate()
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
   const [archivedWorkspaces, setArchivedWorkspaces] = useState<Workspace[]>([])
+  const [billingAccount, setBillingAccount] = useState<BillingAccount | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [billingNotice, setBillingNotice] = useState('')
+  const [billingError, setBillingError] = useState('')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [inviteFor, setInviteFor] = useState('')
@@ -41,6 +46,12 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
     } finally {
       setLoading(false)
     }
+    try {
+      setBillingAccount(await getBillingAccount())
+      setBillingError('')
+    } catch (e) {
+      setBillingError(e instanceof Error ? e.message : 'Không thể tải thông tin gói.')
+    }
   }, [])
 
   useEffect(() => { void loadWorkspaces() }, [loadWorkspaces])
@@ -48,8 +59,16 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
   async function submitWorkspace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving || !name.trim()) return
+    const ownedCount = workspaces.filter(workspace => workspace.role === 'owner').length
+    if (billingAccount?.workspaceLimit !== null
+      && billingAccount?.workspaceLimit !== undefined
+      && ownedCount >= billingAccount.workspaceLimit) {
+      setBillingNotice('Gói thường giới hạn 2 workspace. Hãy xem các gói để tạo thêm.')
+      return
+    }
     setSaving(true)
     setError('')
+    setBillingNotice('')
     try {
       const workspace = await createWorkspace(name.trim(), description.trim())
       setWorkspaces(current => [...current, workspace])
@@ -57,6 +76,8 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
       setDescription('')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể tạo workspace.')
+      if (e instanceof ApiError && e.status === 402)
+        setBillingNotice(e.message)
     } finally {
       setSaving(false)
     }
@@ -67,13 +88,15 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
     if (!inviteFor || saving) return
     setSaving(true)
     setError('')
+    setBillingNotice('')
     setInvite(null)
     setCopied(false)
     try {
       setInvite(await createWorkspaceInvitation(inviteFor, email.trim()))
       setEmail('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không thể tạo lời mời.')
+      if (e instanceof ApiError && e.status === 402) setBillingNotice(e.message)
+      else setError(e instanceof Error ? e.message : 'Không thể tạo lời mời.')
     } finally {
       setSaving(false)
     }
@@ -93,7 +116,10 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
   }
 
   async function archive(workspace: Workspace) {
-    if (!window.confirm(`Lưu trữ workspace "${workspace.name}"? Dữ liệu sẽ được giữ lại và có thể khôi phục.`)) return
+    const message = billingAccount?.canArchiveWorkspaces
+      ? `Lưu trữ workspace "${workspace.name}"? Dữ liệu sẽ được giữ lại và có thể khôi phục.`
+      : `Xóa vĩnh viễn workspace "${workspace.name}" và toàn bộ dữ liệu bên trong? Thao tác này không thể hoàn tác.`
+    if (!window.confirm(message)) return
     setSaving(true); setError('')
     try {
       await archiveWorkspace(workspace.id)
@@ -104,6 +130,10 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
   }
 
   async function restore(workspace: Workspace) {
+    if (!billingAccount?.canArchiveWorkspaces) {
+      setBillingNotice('Chỉ gói Premium mới có thể khôi phục workspace đã lưu trữ.')
+      return
+    }
     setSaving(true); setError('')
     try {
       await restoreWorkspace(workspace.id)
@@ -141,7 +171,10 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
         <div className="flex items-center gap-2">
           <InvitationInbox onAccepted={() => { setLoading(true); setError(''); void loadWorkspaces() }} />
           <Badge variant="outline" className="hidden gap-1.5 rounded-full border-[#e4e9f2] bg-[#fbfcff] px-3 py-1.5 text-[#52627c] sm:inline-flex"><UsersRound className="size-3.5" /> Khu vực đội ngũ</Badge>
-          {session && <div className="flex items-center gap-2"><UserAvatar fullName={session.user.fullName} avatarUrl={session.user.avatarUrl} /><span className="hidden max-w-36 truncate text-sm font-medium text-[#52627c] md:inline">{session.user.fullName}</span></div>}
+          <Link to="/billing" aria-label={`Loại tài khoản hiện tại: ${billingAccount?.planName ?? 'đang tải'}`} title="Xem gói dịch vụ" className="rounded-full">
+            <Badge variant="outline" className="gap-1.5 rounded-full border-[#dce5f5] bg-[#f7f9ff] px-2.5 py-1.5 text-[#243d9a]"><CreditCard className="size-3.5" />{billingAccount?.planName ?? (billingError ? 'Lỗi gói' : 'Đang tải gói')}</Badge>
+          </Link>
+          {session && <Link to="/profile" aria-label="Hồ sơ và bảo mật" title="Hồ sơ và bảo mật" className="flex items-center gap-2 rounded-lg p-1 hover:bg-[#f4f6fb]"><UserAvatar fullName={session.user.fullName} avatarUrl={session.user.avatarUrl} /><span className="hidden max-w-36 truncate text-sm font-medium text-[#52627c] md:inline">{session.user.fullName}</span></Link>}
           <Button type="button" variant="ghost" size="icon" aria-label="Đăng xuất" title="Đăng xuất" onClick={onLogout} className="text-[#718096]"><LogOut /></Button>
         </div>
       </div>
@@ -150,6 +183,8 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
     <div className="mx-auto grid max-w-7xl gap-8 px-5 py-9 sm:px-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12 lg:py-14">
       <section>
         {session && <div className="mb-6"><OtpWarning isOtpConfigured={session.user.isOtpConfigured} /></div>}
+        {billingNotice && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><span>{billingNotice}</span><Link to="/billing" className="font-semibold underline underline-offset-4">Xem gói và thanh toán</Link></div>}
+        {billingError && <p role="status" className="mb-5 rounded-xl border border-[#e1e8f2] bg-white p-3 text-xs text-[#718096]">{billingError}</p>}
         <div className="mb-8 max-w-2xl">
           <p className="text-xs font-bold tracking-[.18em] text-[#5268b0]">CHỌN KHÔNG GIAN</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#101c43] sm:text-4xl">Bạn muốn làm việc ở đâu?</h1>
@@ -174,7 +209,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
                     <Button className="h-9 flex-1 justify-between bg-[#243d9a] px-3 text-white hover:bg-[#1c327f]" onClick={() => openWorkspace(workspace.id)}>Mở workspace <ArrowRight /></Button>
                     {workspace.role === 'owner' && <>
                       <Button variant="outline" size="icon" aria-label={`Sửa ${workspace.name}`} title="Sửa workspace" onClick={() => { setEditingWorkspaceId(editingWorkspaceId === workspace.id ? '' : workspace.id); setEditName(workspace.name); setEditDescription(workspace.description ?? ''); setError('') }}><Pencil /></Button>
-                      <Button variant="outline" size="icon" aria-label={`Lưu trữ ${workspace.name}`} title="Lưu trữ workspace" disabled={saving} onClick={() => void archive(workspace)}><Archive /></Button>
+                      <Button variant="outline" size="icon" aria-label={`${billingAccount?.canArchiveWorkspaces ? 'Lưu trữ' : 'Xóa vĩnh viễn'} ${workspace.name}`} title={billingAccount?.canArchiveWorkspaces ? 'Lưu trữ workspace' : 'Xóa vĩnh viễn'} disabled={saving || !billingAccount} onClick={() => void archive(workspace)}>{billingAccount?.canArchiveWorkspaces ? <Archive /> : <Trash2 />}</Button>
                       <Button variant="outline" size="icon" aria-label={`Mời thành viên vào ${workspace.name}`} title="Mời thành viên" onClick={() => { setInviteFor(isInviting ? '' : workspace.id); setInvite(null); setError('') }}><MailPlus /></Button>
                     </>}
                   </div>
@@ -207,7 +242,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {archivedWorkspaces.map(workspace => <div key={workspace.id} className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-[#d6deea] bg-white p-4">
               <div className="min-w-0"><p className="truncate text-sm font-semibold text-[#52627c]">{workspace.name}</p><p className="mt-1 text-xs text-[#8998ae]">Dữ liệu được giữ nguyên</p></div>
-              <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => void restore(workspace)}><ArchiveRestore className="size-4" /> Khôi phục</Button>
+              <Button type="button" variant="outline" size="sm" disabled={saving || !billingAccount?.canArchiveWorkspaces} onClick={() => void restore(workspace)}><ArchiveRestore className="size-4" /> Khôi phục</Button>
             </div>)}
           </div>
         </section>}

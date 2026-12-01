@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AlertTriangle, KeyRound, ShieldCheck } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { changePassword, getUserProfile, setupOtp, updateUserProfile, verifyOtpSetup, type OtpSetup, type UserProfile } from '@/services/auth'
+import { changePassword, getUserProfile, setupOtp, setupOtpRecovery, updateUserProfile, verifyOtpRecovery, verifyOtpSetup, type OtpSetup, type UserProfile } from '@/services/auth'
 import type { AuthUser } from '@/types/auth'
 
 function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthUser, 'fullName' | 'avatarUrl' | 'isOtpConfigured'>) => void }) {
@@ -11,7 +12,10 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
   const [setup, setSetup] = useState<OtpSetup | null>(null)
   const [email, setEmail] = useState('')
   const [setupEmail, setSetupEmail] = useState('')
+  const [recoveryPassword, setRecoveryPassword] = useState('')
   const [setupCode, setSetupCode] = useState('')
+  const [recoveryFormOpen, setRecoveryFormOpen] = useState(false)
+  const [isRecoverySetup, setIsRecoverySetup] = useState(false)
   const [changeCode, setChangeCode] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -50,8 +54,23 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
     setSaving(true); setError(''); setMessage('')
     try {
       setSetup(await setupOtp(setupEmail.trim()))
+      setIsRecoverySetup(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể bắt đầu thiết lập OTP.')
+    } finally { setSaving(false) }
+  }
+
+  async function beginRecovery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true); setError(''); setMessage('')
+    try {
+      setSetup(await setupOtpRecovery(recoveryPassword))
+      setRecoveryPassword('')
+      setSetupCode('')
+      setIsRecoverySetup(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không thể cấp lại mã OTP.')
     } finally { setSaving(false) }
   }
 
@@ -60,11 +79,12 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
     if (saving || !setup) return
     setSaving(true); setError(''); setMessage('')
     try {
-      await verifyOtpSetup(setupEmail.trim(), setupCode)
+      if (isRecoverySetup) await verifyOtpRecovery(setupCode)
+      else await verifyOtpSetup(setupEmail.trim(), setupCode)
       setProfile(current => current ? { ...current, isOtpConfigured: true } : current)
       if (profile) onProfileUpdated({ fullName: profile.fullName, avatarUrl: profile.avatarUrl, isOtpConfigured: true })
-      setSetup(null); setSetupCode('')
-      setMessage('Đã bật xác thực OTP cho tài khoản.')
+      setSetup(null); setSetupCode(''); setIsRecoverySetup(false); setRecoveryFormOpen(false)
+      setMessage(isRecoverySetup ? 'Đã cấp lại mã OTP cho tài khoản.' : 'Đã bật xác thực OTP cho tài khoản.')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể xác nhận mã OTP.')
     } finally { setSaving(false) }
@@ -123,18 +143,25 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
           <div className="space-y-2"><Label htmlFor="otp-setup-email">Nhập lại email tài khoản</Label><Input id="otp-setup-email" type="email" autoComplete="email" required value={setupEmail} onChange={event => setSetupEmail(event.target.value)} /></div>
           <Button type="submit" disabled={saving} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang tạo...' : 'Thiết lập OTP'}</Button>
         </form>}
-        {!profile.isOtpConfigured && setup && <div className="mt-5 space-y-5">
+        {profile.isOtpConfigured && !setup && !recoveryFormOpen && <Button type="button" onClick={() => setRecoveryFormOpen(true)} className="mt-5 bg-[#243d9a] text-white hover:bg-[#1c327f]">Cấp lại mã OTP</Button>}
+        {profile.isOtpConfigured && !setup && recoveryFormOpen && <form onSubmit={beginRecovery} className="mt-5 max-w-md space-y-3">
+          <div className="space-y-2"><Label htmlFor="otp-recovery-password">Nhập mật khẩu để xác nhận</Label><Input id="otp-recovery-password" type="password" autoComplete="current-password" required maxLength={1024} value={recoveryPassword} onChange={event => setRecoveryPassword(event.target.value)} /></div>
+          <div className="flex gap-2"><Button type="submit" disabled={saving} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang xác nhận...' : 'Xác nhận và cấp mã mới'}</Button><Button type="button" variant="outline" disabled={saving} onClick={() => { setRecoveryFormOpen(false); setRecoveryPassword('') }}>Hủy</Button></div>
+        </form>}
+        {setup && <div className="mt-5 space-y-5">
           <div className="rounded-xl border border-[#e2e8f4] bg-[#f8faff] p-4">
             <p className="text-sm font-medium text-[#243d9a]">Thêm CRM vào ứng dụng Authenticator</p>
-            <p className="mt-2 text-xs leading-5 text-[#718096]">Trong Google Authenticator, nhấn dấu + → “Nhập khóa thiết lập”. Dán khóa bên dưới, chọn loại khóa dựa trên thời gian (Time based), rồi nhập mã 6 số ứng dụng tạo ra để xác nhận. Không nhập URI vào ô khóa.</p>
+            {isRecoverySetup && <p className="mt-2 text-xs leading-5 text-amber-800">Mã OTP hiện tại vẫn dùng được cho đến khi xác nhận mã mới. Sau khi xác nhận, mã cũ sẽ không còn hiệu lực.</p>}
+            <p className="mt-2 text-xs leading-5 text-[#718096]">Mở ứng dụng Authenticator, nhấn dấu + và quét mã QR bên dưới. Sau đó nhập mã 6 số ứng dụng tạo ra để xác nhận. Nếu không quét được, chọn cách nhập khóa thủ công và dùng khóa thiết lập bên dưới.</p>
+            <div className="mt-4 flex w-fit rounded-xl bg-white p-3">
+              <QRCodeSVG value={setup.provisioningUri} size={192} level="M" title="Mã QR thiết lập OTP" />
+            </div>
             <Label htmlFor="otp-secret" className="mt-4 block">Khóa thiết lập</Label>
             <Input id="otp-secret" readOnly value={setup.secret} className="mt-1 bg-white font-mono tracking-widest" />
-            <Label htmlFor="otp-uri" className="mt-3 block">URI provisioning</Label>
-            <textarea id="otp-uri" readOnly value={setup.provisioningUri} className="mt-1 min-h-20 w-full break-all rounded-lg border border-input bg-white p-3 font-mono text-xs" />
           </div>
           <form onSubmit={confirmSetup} className="max-w-md space-y-3">
             <div className="space-y-2"><Label htmlFor="otp-setup-code">Nhập mã 6 số từ ứng dụng</Label><Input id="otp-setup-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required value={setupCode} onChange={event => setSetupCode(event.target.value.replace(/\D/g, '').slice(0, 6))} /></div>
-            <div className="flex gap-2"><Button type="submit" disabled={saving} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang xác nhận...' : 'Xác nhận và bật OTP'}</Button><Button type="button" variant="outline" disabled={saving} onClick={() => { setSetup(null); setSetupCode('') }}>Hủy</Button></div>
+            <div className="flex gap-2"><Button type="submit" disabled={saving} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang xác nhận...' : isRecoverySetup ? 'Xác nhận mã mới' : 'Xác nhận và bật OTP'}</Button><Button type="button" variant="outline" disabled={saving} onClick={() => { setSetup(null); setSetupCode(''); setIsRecoverySetup(false) }}>Hủy</Button></div>
           </form>
         </div>}
       </div>

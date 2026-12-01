@@ -10,7 +10,7 @@ function OtpWarning({ isOtpConfigured }: { isOtpConfigured: boolean }) {
         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
         <span><strong>Cảnh báo:</strong> Tài khoản chưa cài đặt xác thực OTP.</span>
       </span>
-      <Link to="/dashboard/profile" className="shrink-0 font-semibold text-amber-950 underline underline-offset-4">
+      <Link to="/profile" className="shrink-0 font-semibold text-amber-950 underline underline-offset-4">
         Thiết lập ngay
       </Link>
     </div>

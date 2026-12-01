@@ -44,6 +44,10 @@ public partial class CrmDbContext : DbContext
 
     public virtual DbSet<WorkspaceMember> WorkspaceMembers { get; set; }
 
+    public virtual DbSet<payment> Payments { get; set; }
+
+    public virtual DbSet<type_of_billing> BillingTypes { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AuditLog>(entity =>
@@ -394,6 +398,35 @@ public partial class CrmDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_opportunity_members_user");
+        });
+
+        modelBuilder.Entity<payment>(entity =>
+        {
+            entity.HasKey(e => e.id).HasName("payment_pkey");
+
+            entity.ToTable("payment", tb => tb.HasComment("saving the payment of user"));
+
+            entity.HasIndex(e => e.user_id, "payment_user_id_key").IsUnique();
+
+            entity.Property(e => e.id).HasDefaultValueSql("gen_random_uuid()");
+            entity.Property(e => e.created_at).HasDefaultValueSql("now()");
+            entity.Property(e => e.payment_method).HasMaxLength(40);
+
+            entity.HasOne(d => d.typeNavigation).WithMany(p => p.payments)
+                .HasForeignKey(d => d.type)
+                .HasConstraintName("payment_type_fkey");
+
+            entity.HasOne(d => d.user).WithMany()
+                .HasForeignKey(d => d.user_id)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("payment_user_id_fkey");
+        });
+
+        modelBuilder.Entity<type_of_billing>(entity =>
+        {
+            entity.HasKey(e => e.id).HasName("type_of_billing_pkey");
+
+            entity.ToTable("type_of_billing");
         });
 
         modelBuilder.Entity<Pipeline>(entity =>

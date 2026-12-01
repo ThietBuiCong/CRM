@@ -61,6 +61,20 @@ export function verifyOtpSetup(email: string, code: string) {
   })
 }
 
+export function setupOtpRecovery(password: string) {
+  return api<OtpSetup>('/auth/otp/recovery/setup', {
+    method: 'POST',
+    body: JSON.stringify({ password }),
+  })
+}
+
+export function verifyOtpRecovery(code: string) {
+  return api<{ isOtpConfigured: boolean }>('/auth/otp/recovery/verify', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  })
+}
+
 export function changePassword(email: string, code: string, newPassword: string) {
   return api<{ message: string }>('/auth/change-password', {
     method: 'POST',

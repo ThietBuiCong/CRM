@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, BarChart3, Building2, CalendarDays, CheckSquare, ChevronDown, GitBranch, LogOut, PanelLeftClose, PanelLeftOpen, Target, UserRound, UsersRound } from 'lucide-react'
+import { ArrowUpRight, BarChart3, Building2, CalendarDays, CheckSquare, ChevronDown, CreditCard, GitBranch, LogOut, PanelLeftClose, PanelLeftOpen, Target, UserRound, UsersRound } from 'lucide-react'
 import { Tooltip } from 'radix-ui'
 import BrandMark from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import InvitationInbox from '@/components/InvitationInbox'
+import OtpWarning from '@/components/OtpWarning'
 import { ensurePersonalWorkspace, getStatistics, listWorkspaces } from '@/services/crm'
+import { getBillingAccount, type BillingAccount } from '@/services/billing'
 import type { AuthSession, AuthUser } from '@/types/auth'
 import type { Statistics, Workspace } from '@/types/crm'
 import UserAvatar from '@/components/UserAvatar'
@@ -45,6 +47,8 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
   const [workspaceId, setWorkspaceId] = useState(() => searchParams.get('workspaceId') ?? '')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [billingAccount, setBillingAccount] = useState<BillingAccount | null>(null)
+  const [billingError, setBillingError] = useState('')
   const [sidebarExpanded, setSidebarExpanded] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const profileMenuRef = useRef<HTMLDivElement>(null)
@@ -62,6 +66,13 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
   }, [])
 
   useEffect(() => { void loadWorkspaces() }, [loadWorkspaces])
+  useEffect(() => {
+    let active = true
+    getBillingAccount()
+      .then(account => { if (active) setBillingAccount(account) })
+      .catch(e => { if (active) setBillingError(e instanceof Error ? e.message : 'Không thể tải gói tài khoản.') })
+    return () => { active = false }
+  }, [])
   useEffect(() => {
     if (!profileMenuOpen) return
     function closeOnOutside(event: PointerEvent) {
@@ -102,6 +113,9 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
       <span className="hidden text-sm text-[#9aa8bb] md:inline">/</span><span className="hidden text-sm text-[#718096] md:inline">{currentPage}</span>
       <div className="ml-auto flex items-center gap-2">
         <InvitationInbox onAccepted={() => void loadWorkspaces()} />
+        <Link to="/billing" aria-label={`Loại tài khoản hiện tại: ${billingAccount?.planName ?? 'đang tải'}`} title={billingError || 'Xem gói dịch vụ'} className="inline-flex items-center gap-1.5 rounded-full border border-[#dce5f5] bg-[#f7f9ff] px-2.5 py-1.5 text-xs font-medium text-[#243d9a] hover:bg-[#eef3ff]">
+          <CreditCard className="size-3.5" />{billingAccount?.planName ?? (billingError ? 'Lỗi gói' : 'Đang tải gói')}
+        </Link>
         <div ref={profileMenuRef} className="relative">
           <Button type="button" variant="ghost" aria-haspopup="menu" aria-expanded={profileMenuOpen} aria-label="Mở menu người dùng" onClick={() => setProfileMenuOpen(open => !open)} className="h-10 gap-2 px-2 text-[#52627c]">
             <UserAvatar fullName={session.user.fullName} avatarUrl={session.user.avatarUrl} />

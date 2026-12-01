@@ -6,10 +6,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { AuthSession } from '@/types/auth'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ApiError, login, resetPassword } from '@/services/auth'
 
 function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
+  const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -165,7 +167,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
                 </form>
                 {isResetting
                   ? <p className="mt-6 text-center text-sm text-slate-500"><button type="button" onClick={() => toggleResetMode(false)} className="font-semibold text-[#243d9a] hover:underline">Quay lại đăng nhập</button></p>
-                  : <p className="mt-6 text-center text-sm text-slate-500">Chưa có tài khoản? <Link to="/signup" className="font-semibold text-[#243d9a] hover:underline">Đăng ký</Link></p>}
+                  : <p className="mt-6 text-center text-sm text-slate-500">Chưa có tài khoản? <Link to="/signup" state={from ? { from } : undefined} className="font-semibold text-[#243d9a] hover:underline">Đăng ký</Link></p>}
                 <p className="mt-3 text-center text-sm"><Link to="/" className="text-slate-500 hover:underline">Về trang chủ</Link></p>
               </div>
           </div>

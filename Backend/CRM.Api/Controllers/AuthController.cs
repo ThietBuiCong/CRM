@@ -251,6 +251,94 @@ public sealed class AuthController(
 
     [Authorize]
     [EnableRateLimiting("otp")]
+    [HttpPost("otp/recovery/setup")]
+    public async Task<IActionResult> SetupOtpRecovery(RecoverOtpRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (!TryGetCurrentUserId(out var userId))
+            return Unauthorized();
+        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length > 1024)
+            return BadRequest(new { message = "Mật khẩu hiện tại là bắt buộc." });
+
+        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userId, cancellationToken);
+        if (user is null)
+            return Unauthorized();
+        if (!VerifyPassword(request.Password, user.Password))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Mật khẩu hiện tại không chính xác." });
+        if (user.OtpSecret is null)
+            return Conflict(new { message = "Tài khoản chưa thiết lập OTP." });
+
+        var secret = TotpService.GenerateSecret();
+        var pendingSecret = otpProtector.Protect(secret);
+        var expiresAt = DateTime.UtcNow.AddMinutes(10);
+        var updated = await db.Users
+            .Where(x => x.Id == userId && x.OtpSecret == user.OtpSecret && x.Password == user.Password)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.OtpPendingSecret, pendingSecret)
+                .SetProperty(x => x.OtpPendingExpiresAt, expiresAt)
+                .SetProperty(x => x.UpdateAt, DateTime.UtcNow), cancellationToken);
+        if (updated == 0)
+            return Conflict(new { message = "Thông tin tài khoản đã thay đổi. Vui lòng thử lại." });
+
+        return Ok(new SetupOtpResponse(secret, TotpService.CreateProvisioningUri(user.Email, secret), expiresAt));
+    }
+
+    [Authorize]
+    [EnableRateLimiting("otp")]
+    [HttpPost("otp/recovery/verify")]
+    public async Task<IActionResult> VerifyOtpRecovery(VerifyOtpRecoveryRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (!TryGetCurrentUserId(out var userId))
+            return Unauthorized();
+        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userId, cancellationToken);
+        if (user is null)
+            return Unauthorized();
+        if (user.OtpSecret is null)
+            return Conflict(new { message = "Tài khoản chưa thiết lập OTP." });
+        if (user.OtpPendingSecret is null || user.OtpPendingExpiresAt <= DateTime.UtcNow)
+        {
+            await db.Users
+                .Where(x => x.Id == userId && x.OtpPendingSecret == user.OtpPendingSecret)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.OtpPendingSecret, (string?)null)
+                    .SetProperty(x => x.OtpPendingExpiresAt, (DateTime?)null), cancellationToken);
+            return BadRequest(new { message = "Phiên cấp lại OTP đã hết hạn. Hãy bắt đầu lại." });
+        }
+
+        string secret;
+        try
+        {
+            secret = otpProtector.Unprotect(user.OtpPendingSecret);
+        }
+        catch (CryptographicException)
+        {
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new { message = "Không thể đọc cấu hình OTP. Vui lòng liên hệ quản trị viên." });
+        }
+        if (!TotpService.TryVerify(secret, request.Code, DateTimeOffset.UtcNow, out var matchedStep)
+            || matchedStep <= (user.OtpLastUsedStep ?? -1))
+            return BadRequest(new { message = "Mã OTP không hợp lệ hoặc đã được sử dụng." });
+
+        var now = DateTime.UtcNow;
+        var updated = await db.Users
+            .Where(x => x.Id == userId && x.OtpSecret == user.OtpSecret
+                && x.OtpPendingSecret == user.OtpPendingSecret
+                && x.OtpPendingExpiresAt > now
+                && (x.OtpLastUsedStep == null || x.OtpLastUsedStep < matchedStep))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.OtpSecret, user.OtpPendingSecret)
+                .SetProperty(x => x.OtpPendingSecret, (string?)null)
+                .SetProperty(x => x.OtpPendingExpiresAt, (DateTime?)null)
+                .SetProperty(x => x.OtpLastUsedStep, (long?)matchedStep)
+                .SetProperty(x => x.UpdateAt, now), cancellationToken);
+        if (updated == 0)
+            return Conflict(new { message = "Phiên cấp lại OTP đã hết hạn hoặc được xác nhận trước đó." });
+        return Ok(new { isOtpConfigured = true });
+    }
+
+    [Authorize]
+    [EnableRateLimiting("otp")]
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
     {
@@ -377,6 +465,8 @@ public sealed record RefreshTokenRequest(string RefreshToken);
 public sealed record SetupOtpRequest(string Email);
 public sealed record SetupOtpResponse(string Secret, string ProvisioningUri, DateTime ExpiresAt);
 public sealed record VerifyOtpSetupRequest(string Email, string Code);
+public sealed record RecoverOtpRequest(string Password);
+public sealed record VerifyOtpRecoveryRequest(string Code);
 public sealed record ChangePasswordRequest(string Email, string Code, string NewPassword);
 public sealed record ResetPasswordRequest(string Email, string Code, string NewPassword);
 public sealed record UserResponse(Guid Id, string Email, string FullName, string? AvatarUrl, bool IsOtpConfigured);
