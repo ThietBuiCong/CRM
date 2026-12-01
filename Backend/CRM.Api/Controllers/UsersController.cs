@@ -37,7 +37,7 @@ public sealed class UsersController(CrmDbContext db) : ControllerBase
         if (id != currentUserId)
             return Forbid();
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
-        return user is null ? NotFound() : Ok(new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl));
+        return user is null ? NotFound() : Ok(new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl, user.OtpSecret is not null));
     }
 
     [HttpPut("{id:guid}")]
@@ -71,7 +71,7 @@ public sealed class UsersController(CrmDbContext db) : ControllerBase
         user.AvatarUrl = string.IsNullOrWhiteSpace(request.AvatarUrl) ? null : request.AvatarUrl.Trim();
         user.UpdateAt = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
-        return Ok(new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl));
+        return Ok(new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl, user.OtpSecret is not null));
     }
 
     [HttpPatch("{id:guid}/status")]

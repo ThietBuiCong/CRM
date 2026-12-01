@@ -54,7 +54,7 @@ public sealed class AuthController(
             return Created($"/api/users/{user.Id}", CreateCookieSession(user));
         return Created($"/api/users/{user.Id}", new
         {
-            user = new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl),
+            user = new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl, false),
             tokens = CreateTokenResponse(user)
         });
     }
@@ -82,7 +82,7 @@ public sealed class AuthController(
         }
         if (IsCookieSessionRequest())
             return Ok(CreateCookieSession(user));
-        return Ok(new { user = new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl), tokens = CreateTokenResponse(user) });
+        return Ok(new { user = new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl, user.OtpSecret is not null), tokens = CreateTokenResponse(user) });
     }
 
     [AllowAnonymous]
@@ -127,7 +127,7 @@ public sealed class AuthController(
         var user = await db.Users.SingleOrDefaultAsync(x => x.Id == userId, cancellationToken);
         if (user is null)
             return Unauthorized(new { message = "Account no longer exists." });
-        return Ok(new { user = new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl), tokens = CreateTokenResponse(user) });
+        return Ok(new { user = new UserResponse(user.Id, user.Email, user.FullName, user.AvatarUrl, user.OtpSecret is not null), tokens = CreateTokenResponse(user) });
     }
 
     [AllowAnonymous]
@@ -379,5 +379,5 @@ public sealed record SetupOtpResponse(string Secret, string ProvisioningUri, Dat
 public sealed record VerifyOtpSetupRequest(string Email, string Code);
 public sealed record ChangePasswordRequest(string Email, string Code, string NewPassword);
 public sealed record ResetPasswordRequest(string Email, string Code, string NewPassword);
-public sealed record UserResponse(Guid Id, string Email, string FullName, string? AvatarUrl);
+public sealed record UserResponse(Guid Id, string Email, string FullName, string? AvatarUrl, bool IsOtpConfigured);
 public sealed record SessionUserResponse(Guid Id, string Email, string FullName, string? AvatarUrl, bool IsOtpConfigured);

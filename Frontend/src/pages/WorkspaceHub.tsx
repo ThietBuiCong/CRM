@@ -8,6 +8,7 @@ import InvitationInbox from '@/components/InvitationInbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import UserAvatar from '@/components/UserAvatar'
+import OtpWarning from '@/components/OtpWarning'
 import { archiveWorkspace, createWorkspace, createWorkspaceInvitation, listArchivedWorkspaces, listWorkspaces, restoreWorkspace, updateWorkspace } from '@/services/crm'
 import type { AuthSession } from '@/types/auth'
 import type { Invitation, Workspace } from '@/types/crm'
@@ -147,6 +148,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
 
     <div className="mx-auto grid max-w-7xl gap-8 px-5 py-9 sm:px-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12 lg:py-14">
       <section>
+        {session && <div className="mb-6"><OtpWarning isOtpConfigured={session.user.isOtpConfigured} /></div>}
         <div className="mb-8 max-w-2xl">
           <p className="text-xs font-bold tracking-[.18em] text-[#5268b0]">CHỌN KHÔNG GIAN</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#101c43] sm:text-4xl">Bạn muốn làm việc ở đâu?</h1>
