@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Archive, ArchiveRestore, ArrowRight, BriefcaseBusiness, Check, Copy, Layers3, LogOut, MailPlus, Pencil, Plus, UsersRound } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowRight, BriefcaseBusiness, Check, Copy, LogOut, MailPlus, Pencil, Plus, UsersRound } from 'lucide-react'
+import BrandMark from '@/components/BrandMark'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -134,7 +135,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
     <header className="border-b border-[#e7ebf3] bg-white">
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8">
         <Link to="/workspaces" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#101c43]">
-          <span className="grid size-9 place-items-center rounded-xl bg-[#243d9a] text-white"><Layers3 className="size-[18px]" /></span>
+          <BrandMark />
           CRM<span className="text-[#5268b0]">.</span>
         </Link>
         <div className="flex items-center gap-2">

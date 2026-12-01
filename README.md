@@ -42,8 +42,10 @@ Existing opportunity and task-assignee tables are reused; no schema update is ne
 
 ## Workspace reports
 
-The **Báo cáo** page shows current, all-time workspace data. Conversion is won
+The **Tổng quan** page includes current, all-time workspace reports. Conversion is won
 opportunities divided by won plus lost; it is unavailable when none are closed.
+Charts show opportunity status counts and task indicators, which may overlap and
+must not be added together. They show current counts, not trends over time.
 Expected values are not actual revenue. A task is overdue when its status is
 `todo` or `in_progress` and its due time is earlier than the report time.
 Member counts reflect current assignments and current workspace members; a task

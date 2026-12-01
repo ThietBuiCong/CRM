@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowRight, Eye, EyeOff, Layers3, LockKeyhole, Mail, ShieldCheck, UsersRound } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UsersRound } from 'lucide-react'
+import BrandMark from '@/components/BrandMark'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -73,9 +74,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
           <div aria-hidden="true" className="pointer-events-none absolute -right-36 -top-32 h-[540px] w-[540px] rounded-full border border-white/10" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-16 h-[420px] w-[420px] rounded-full border border-white/10" />
           <div className="relative flex items-center gap-3 text-xl font-bold tracking-tight">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-white text-[#243d9a]">
-              <Layers3 className="size-5" aria-hidden="true" />
-            </span>
+            <BrandMark className="size-10" />
             CRM
           </div>
 
@@ -107,9 +106,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
 
         <section className="flex min-h-screen flex-col px-6 py-8 sm:px-12 lg:px-16">
           <div className="flex items-center gap-2 text-lg font-bold tracking-tight lg:hidden">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#243d9a] text-white">
-              <Layers3 className="size-5" aria-hidden="true" />
-            </span>
+            <BrandMark />
             CRM
           </div>
           <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12">
