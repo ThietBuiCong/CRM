@@ -23,6 +23,7 @@ interface Props {
   canEditItem?: (item: RecordItem) => boolean
   canDeleteItem?: (item: RecordItem) => boolean
   statusOptions?: { value: string; label: string }[]
+  statusFilterOptions?: { value: string; label: string }[]
   statusLoadingId?: string
   onStatusChange?: (item: RecordItem, status: string) => void
   displayValue: (key: string, value: RecordItem[string]) => string
@@ -60,10 +61,11 @@ function linkedValue(key: string, value: RecordItem[string], displayValue: Props
   })
 }
 
-export default function RecordWorkspace({ title, description, fields, columns, avatarField, logoField, items, total, loading, editable, paginated, canEditItem, canDeleteItem, statusOptions, statusLoadingId, onStatusChange, displayValue, onEdit, onDelete }: Props) {
+export default function RecordWorkspace({ title, description, fields, columns, avatarField, logoField, items, total, loading, editable, paginated, canEditItem, canDeleteItem, statusOptions, statusFilterOptions, statusLoadingId, onStatusChange, displayValue, onEdit, onDelete }: Props) {
   const [selectedKey, setSelectedKey] = useState('')
   const [query, setQuery] = useState('')
-  const filtered = items.filter(item => columns.some(key => String(item[key] ?? '').toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))))
+  const [statusFilter, setStatusFilter] = useState('')
+  const filtered = items.filter(item => (!statusFilter || item.status === statusFilter) && columns.some(key => String(item[key] ?? '').toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))))
   const selected = filtered.find((item, index) => itemKey(item, index) === selectedKey) ?? filtered[0]
   const selectedName = selected ? displayValue(columns[0], selected[columns[0]]) : ''
   const canEditSelected = !!selected && !!editable && (canEditItem?.(selected) ?? true)
@@ -74,9 +76,10 @@ export default function RecordWorkspace({ title, description, fields, columns, a
       <section className="rounded-2xl bg-white p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{title}</h2><span className="text-xs text-[#9aa8bb]">{loading ? '—' : total}</span></div>
         <div className="relative mt-4"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#a2afc1]" /><Input aria-label={`Tìm ${title.toLowerCase()} trong trang`} placeholder="Tìm trong trang..." value={query} onChange={event => setQuery(event.target.value)} className="h-9 rounded-xl border-0 bg-[#f3f6fa] pl-9 text-xs shadow-none" /></div>
+        {statusFilterOptions && <Select aria-label={`Lọc ${title.toLowerCase()} theo trạng thái`} value={statusFilter} onValueChange={setStatusFilter} options={[{ value: '', label: 'Tất cả trạng thái' }, ...statusFilterOptions]} className="mt-2 h-9 rounded-xl border-0 bg-[#f3f6fa] text-xs shadow-none" />}
         {paginated && <p className="mt-2 text-[10px] text-[#9aa8bb]">Tìm trong trang hiện tại</p>}
         <div className="mt-4 max-h-[460px] space-y-1 overflow-y-auto">
-          {loading ? <p className="p-3 text-xs text-[#8998ae]">Đang tải...</p> : filtered.length === 0 ? <p className="p-3 text-xs leading-5 text-[#8998ae]">{query ? 'Không có kết quả trong trang này.' : 'Chưa có dữ liệu.'}</p> : filtered.map((item, index) => {
+          {loading ? <p className="p-3 text-xs text-[#8998ae]">Đang tải...</p> : filtered.length === 0 ? <p className="p-3 text-xs leading-5 text-[#8998ae]">{query || statusFilter ? 'Không có kết quả trong trang này.' : 'Chưa có dữ liệu.'}</p> : filtered.map((item, index) => {
             const name = displayValue(columns[0], item[columns[0]])
             const avatarUrl = avatarField && typeof item[avatarField] === 'string' ? item[avatarField] : null
             const website = logoField && typeof item[logoField] === 'string' ? item[logoField] : null
