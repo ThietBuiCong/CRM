@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import BrandMark from '@/components/BrandMark'
+import ActionNotice from '@/components/ActionNotice'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -42,7 +43,7 @@ function SignupPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
       <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm text-[#243d9a]"><ArrowLeft className="size-4" /> Trang chủ</Link>
       <div className="rounded-3xl border border-[#e2e8f4] bg-white p-7 shadow-[0_24px_70px_-35px_#243d9a] sm:p-10">
         <BrandMark className="mb-7 size-11" />
-        <p className="text-xs font-semibold tracking-[.16em] text-[#243d9a]">BẮT ĐẦU CÙNG CRM</p>
+        <p className="text-xs font-semibold tracking-[.16em] text-[#243d9a]">BẮT ĐẦU CÙNG CloudCRM</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tạo tài khoản</h1>
         <p className="mt-3 text-sm leading-6 text-slate-500">Kết nối đội ngũ và quản lý khách hàng trong một không gian.</p>
         <form className="mt-7 space-y-4" onSubmit={submit}>
@@ -50,7 +51,7 @@ function SignupPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
           <div className="space-y-2"><Label htmlFor="signup-email">Email</Label><Input id="signup-email" type="email" autoComplete="email" required maxLength={255} value={email} onChange={e => setEmail(e.target.value)} className="h-11" /></div>
           <div className="space-y-2"><Label htmlFor="signup-password">Mật khẩu</Label><Input id="signup-password" type="password" autoComplete="new-password" required minLength={12} maxLength={1024} value={password} onChange={e => setPassword(e.target.value)} className="h-11" /><p className="text-xs text-slate-500">Ít nhất 12 ký tự.</p></div>
           <div className="space-y-2"><Label htmlFor="confirm-password">Xác nhận mật khẩu</Label><Input id="confirm-password" type="password" autoComplete="new-password" required minLength={12} maxLength={1024} value={confirm} onChange={e => setConfirm(e.target.value)} className="h-11" /></div>
-          {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          <ActionNotice error={error} onDismiss={() => setError('')} />
           <Button type="submit" disabled={loading} className="h-11 w-full bg-[#243d9a] text-white hover:bg-[#1c327f]">{loading ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'} <ArrowRight /></Button>
         </form>
         <p className="mt-6 text-center text-sm text-slate-500">Đã có tài khoản? <Link to="/login" state={from ? { from } : undefined} className="font-semibold text-[#243d9a] hover:underline">Đăng nhập</Link></p>

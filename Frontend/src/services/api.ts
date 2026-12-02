@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public hasServerMessage = false) {
     super(message)
   }
 }
@@ -17,9 +17,13 @@ export function request(path: string, options: RequestInit = {}) {
 export async function ensureSuccess(response: Response) {
   if (response.ok) return
   let message = `Yêu cầu thất bại (HTTP ${response.status}).`
+  let hasServerMessage = false
   const body: unknown = await response.json().catch(() => null)
-  if (typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string') message = body.message
-  throw new ApiError(response.status, message)
+  if (typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string' && body.message.trim().length > 0) {
+    message = body.message
+    hasServerMessage = true
+  }
+  throw new ApiError(response.status, message, hasServerMessage)
 }
 
 function refreshSession() {

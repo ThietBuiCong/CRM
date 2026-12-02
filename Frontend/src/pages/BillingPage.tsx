@@ -25,7 +25,7 @@ function BillingPage({ session }: { session: AuthSession | null }) {
   return <main className="min-h-screen bg-[#f7f8fc] text-[#17264a]">
     <header className="border-b border-[#e2e8f4] bg-white">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8" aria-label="Điều hướng gói dịch vụ">
-        <Link to="/" className="flex items-center gap-2 text-lg font-bold tracking-tight"><BrandMark /> CRM<span className="text-[#5268b0]">.</span></Link>
+        <Link to="/" className="flex items-center gap-2 text-lg font-bold tracking-tight"><BrandMark /> CloudCRM<span className="text-[#5268b0]">.</span></Link>
         {session
           ? <Button asChild variant="outline"><Link to="/workspaces">Workspace</Link></Button>
           : <div className="flex items-center gap-2"><Button asChild variant="ghost"><Link to="/login">Đăng nhập</Link></Button><Button asChild variant="outline"><Link to="/signup" state={{ from: '/billing' }}>Tạo tài khoản</Link></Button></div>}
@@ -33,7 +33,7 @@ function BillingPage({ session }: { session: AuthSession | null }) {
     </header>
     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
       <div className="mx-auto max-w-2xl text-center">
-        <Badge variant="outline" className="border-[#dce5f5] bg-white text-[#5268b0]">GÓI CRM</Badge>
+        <Badge variant="outline" className="border-[#dce5f5] bg-white text-[#5268b0]">GÓI CloudCRM</Badge>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Chọn gói phù hợp với đội ngũ</h1>
         <p className="mt-3 text-sm leading-6 text-[#718096]">Các gói có hiệu lực 30 ngày. Xem giới hạn workspace và thành viên trước khi tiếp tục.</p>
       </div>

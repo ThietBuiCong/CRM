@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter } from 'react-router-dom'
 import SessionStatus from '@/components/SessionStatus'
+import ActionNotice, { ActionNoticeProvider } from '@/components/ActionNotice'
 import AppRoutes from '@/routes'
 import type { AuthSession } from '@/types/auth'
 import { ApiError, getSession, logoutSession } from '@/services/auth'
 
 function App() {
-  return <BrowserRouter><AppContent /></BrowserRouter>
+  return <BrowserRouter><ActionNoticeProvider><AppContent /></ActionNoticeProvider></BrowserRouter>
 }
 
 function AppContent() {
@@ -60,7 +61,7 @@ function AppContent() {
 
   if (loading) return <SessionStatus />
   if (error && !session) return <SessionStatus error={error} onRetry={() => { setError(''); setLoading(true); setRetry(value => value + 1) }} />
-  return <>{error && <p role="alert" className="bg-red-50 p-3 text-center text-sm text-red-700">{error}</p>}<AppRoutes session={session} onLogin={setSession} onLogout={confirmLogout} onProfileUpdated={user => setSession(current => current ? { ...current, user: { ...current.user, ...user } } : current)} /></>
+  return <><ActionNotice error={error} onDismiss={() => setError('')} /><AppRoutes session={session} onLogin={setSession} onLogout={confirmLogout} onProfileUpdated={user => setSession(current => current ? { ...current, user: { ...current.user, ...user } } : current)} /></>
 }
 
 export default App

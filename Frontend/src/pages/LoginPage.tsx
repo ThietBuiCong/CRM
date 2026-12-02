@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UsersRound } from 'lucide-react'
 import BrandMark from '@/components/BrandMark'
+import ActionNotice from '@/components/ActionNotice'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -77,7 +78,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
           <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-16 h-[420px] w-[420px] rounded-full border border-white/10" />
           <div className="relative flex items-center gap-3 text-xl font-bold tracking-tight">
             <BrandMark className="size-10" />
-            CRM
+            CloudCRM
           </div>
 
           <div className="relative my-auto max-w-lg py-16">
@@ -103,13 +104,13 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
               </div>
             </div>
           </div>
-          <p className="relative text-xs text-blue-100/50">CRM · Đồng hành cùng sự phát triển của bạn</p>
+          <p className="relative text-xs text-blue-100/50">CloudCRM · Đồng hành cùng sự phát triển của bạn</p>
         </aside>
 
         <section className="flex min-h-screen flex-col px-6 py-8 sm:px-12 lg:px-16">
           <div className="flex items-center gap-2 text-lg font-bold tracking-tight lg:hidden">
             <BrandMark />
-            CRM
+            CloudCRM
           </div>
           <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12">
               <div>
@@ -158,8 +159,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
                       <Input id="confirm-new-password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} className="h-11 bg-white" />
                     </div>
                   </>}
-                  {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-                  {message && <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">{message}</p>}
+                  <ActionNotice error={error} message={message} onDismiss={() => { setError(''); setMessage('') }} />
                   <Button type="submit" disabled={loading} className="h-11 w-full bg-[#243d9a] text-white hover:bg-[#1c327f]">
                     {loading ? (isResetting ? 'Đang đặt lại...' : 'Đang đăng nhập...') : (isResetting ? 'Đặt lại mật khẩu' : 'Đăng nhập')}
                     {!loading && <ArrowRight className="size-4" aria-hidden="true" />}
@@ -171,7 +171,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
                 <p className="mt-3 text-center text-sm"><Link to="/" className="text-slate-500 hover:underline">Về trang chủ</Link></p>
               </div>
           </div>
-          <p className="text-center text-xs text-slate-400">CRM · Không gian làm việc của bạn</p>
+          <p className="text-center text-xs text-slate-400">CloudCRM · Không gian làm việc của bạn</p>
         </section>
       </div>
     </main>

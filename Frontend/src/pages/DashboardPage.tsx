@@ -11,7 +11,7 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
         </div>
         <h1 className="text-3xl font-semibold tracking-tight">Đăng nhập thành công</h1>
         <p className="mt-3 text-sm leading-6 text-slate-500">
-          Xin chào, {user.fullName}. Bạn đã đăng nhập vào CRM.
+          Xin chào, {user.fullName}. Bạn đã đăng nhập vào CloudCRM.
         </p>
         <Button className="mt-8 h-11 w-full bg-[#243d9a] text-white hover:bg-[#1c327f]" onClick={onLogout}>
           Đăng xuất

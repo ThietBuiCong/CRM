@@ -12,7 +12,7 @@ export default function SessionStatus({ error, onRetry }: SessionStatusProps) {
     <div className="w-full max-w-md text-center">
       <div className="mb-8 inline-flex items-center gap-2 text-xl font-bold tracking-tight">
         <BrandMark className="size-10" />
-        CRM<span className="-ml-2 text-[#5268b0]">.</span>
+        CloudCRM<span className="-ml-2 text-[#5268b0]">.</span>
       </div>
       <section role={error ? 'alert' : 'status'} aria-live="polite" aria-busy={!error} className="rounded-3xl border border-[#e2e8f4] bg-white px-7 py-10 shadow-[0_24px_70px_-35px_#243d9a] sm:px-10">
         {error ? <>

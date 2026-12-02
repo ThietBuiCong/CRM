@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, CreditCard, ShieldCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import BrandMark from '@/components/BrandMark'
+import ActionNotice from '@/components/ActionNotice'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -79,7 +80,7 @@ function BillingCheckoutPage({ session }: { session: AuthSession }) {
   return <main className="min-h-screen bg-[#f7f8fc] text-[#17264a]">
     <header className="border-b border-[#e2e8f4] bg-white">
       <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-5 sm:px-8">
-        <Link to="/billing" className="flex items-center gap-2 text-lg font-bold tracking-tight"><BrandMark /> CRM<span className="text-[#5268b0]">.</span></Link>
+        <Link to="/billing" className="flex items-center gap-2 text-lg font-bold tracking-tight"><BrandMark /> CloudCRM<span className="text-[#5268b0]">.</span></Link>
         <Link to="/profile" className="text-sm font-medium text-[#5268b0] hover:underline">Hồ sơ</Link>
       </div>
     </header>
@@ -87,8 +88,7 @@ function BillingCheckoutPage({ session }: { session: AuthSession }) {
       <Link to="/billing" className="inline-flex items-center gap-2 text-sm font-medium text-[#5268b0] hover:underline"><ArrowLeft className="size-4" /> Quay lại các gói</Link>
       <h1 className="mt-5 text-3xl font-semibold tracking-tight">Xác nhận gói dịch vụ</h1>
       <p className="mt-2 text-sm leading-6 text-[#718096]">Thanh toán demo bằng thẻ. Xác nhận OTP Authenticator sẽ kích hoạt gói trong 30 ngày.</p>
-      {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-      {message && <p role="status" className="mt-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{message}</p>}
+      <ActionNotice error={error} message={message} onDismiss={() => { setError(''); setMessage('') }} />
       {loading ? <p className="mt-8 text-sm text-[#718096]">Đang tải thông tin...</p> : selectedPlan && account && <>
         <section className="mt-6 rounded-2xl border border-[#e2e8f4] bg-white p-5 sm:p-6">
           <div className="flex flex-wrap gap-3">
@@ -131,7 +131,7 @@ function BillingCheckoutPage({ session }: { session: AuthSession }) {
         <form onSubmit={submitPurchase} className="mt-4 rounded-2xl border border-[#e2e8f4] bg-white p-5 sm:p-6">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-green-50 text-green-700"><ShieldCheck className="size-5" /></span>
-            <div><h2 className="font-semibold">Xác nhận bằng OTP</h2><p className="mt-1 text-sm leading-6 text-[#718096]">Nhập mã 6 số hiện tại trong ứng dụng Authenticator đã liên kết với CRM.</p></div>
+            <div><h2 className="font-semibold">Xác nhận bằng OTP</h2><p className="mt-1 text-sm leading-6 text-[#718096]">Nhập mã 6 số hiện tại trong ứng dụng Authenticator đã liên kết với CloudCRM.</p></div>
           </div>
           <div className="mt-5 space-y-2">
             <Label htmlFor="billing-otp">Mã OTP</Label>

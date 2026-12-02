@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import ActionNotice from '@/components/ActionNotice'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -176,7 +177,7 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
       </fieldset>
       <div className="space-y-2 sm:col-span-2"><Label htmlFor="activity-description">Mô tả / kế hoạch</Label><textarea id="activity-description" rows={3} value={description} onChange={event => setDescription(event.target.value)} className="w-full resize-y rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></div>
     </div>
-    {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+    <ActionNotice error={error} onDismiss={() => setError('')} />
     <div className="mt-5 flex gap-2"><Button disabled={saving || (kind === 'tasks' && (membersLoading || !!currentMembers?.error || unavailableAssignees.length > 0))} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang lưu...' : 'Lưu'}</Button><Button type="button" variant="outline" onClick={onCancel}>Hủy</Button></div>
   </form>
 }

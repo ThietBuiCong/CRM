@@ -33,7 +33,7 @@ function LandingPage() {
       <header className="border-b border-[#e2e8f4] bg-white/90">
         <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-5 px-5 sm:px-8" aria-label="Điều hướng chính">
           <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <BrandMark /> CRM<span className="text-[#5268b0]">.</span>
+            <BrandMark /> CloudCRM<span className="text-[#5268b0]">.</span>
           </Link>
           <div className="hidden items-center gap-8 text-sm font-medium text-[#52627c] md:flex">
             <a href="#features" className="hover:text-[#243d9a]">Tính năng</a>
@@ -95,7 +95,7 @@ function LandingPage() {
         </section>
         <section id="how-it-works" className="mx-auto mb-20 max-w-7xl px-5 sm:px-8"><div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-[#101c43] px-8 py-12 text-white sm:px-12 md:flex-row md:items-center"><div><p className="text-xs tracking-[.18em] text-[#93c5fd]">SẴN SÀNG BẮT ĐẦU?</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">Cùng xây dựng những mối quan hệ tốt hơn.</h2></div><Button asChild className="h-12 rounded-full bg-white px-6 text-[#243d9a] hover:bg-[#eaf1ff]"><Link to="/signup">Tạo tài khoản <ArrowRight /></Link></Button></div></section>
       </main>
-      <footer className="border-t border-[#e2e8f4] py-7 text-center text-xs text-[#8492a8]">CRM · Đồng hành cùng sự phát triển của bạn</footer>
+      <footer className="border-t border-[#e2e8f4] py-7 text-center text-xs text-[#8492a8]">CloudCRM · Đồng hành cùng sự phát triển của bạn</footer>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import ActionNotice from '@/components/ActionNotice'
 import { ArrowRight, CalendarDays, Check, CheckSquare, CircleDollarSign, GitBranch, ListChecks, MoveRight, Target } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -49,6 +50,7 @@ function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineB
   const [loading, setLoading] = useState(false)
   const [moving, setMoving] = useState('')
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
   const pipelineId = pipelines.some(pipeline => pipeline.id === selectedId) ? selectedId : pipelines[0]?.id ?? ''
   const activeStageId = stages.some(stage => stage.id === selectedStageId) ? selectedStageId : stages[0]?.id
   const activeStage = stages.find(stage => stage.id === activeStageId)
@@ -82,10 +84,11 @@ function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineB
     const item = opportunities.find(opportunity => opportunity.id === id)
     if (!item || item.stageId === stageId || moving) return
     setMoving(id)
-    setError('')
+    setError(''); setMessage('')
     try {
       const updated = await moveOpportunity(id, stageId)
       setOpportunities(current => current.map(opportunity => opportunity.id === id ? { ...opportunity, ...updated } : opportunity))
+      setMessage('Đã chuyển giai đoạn cơ hội.')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể chuyển giai đoạn.')
     } finally {
@@ -108,7 +111,7 @@ function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineB
       </div>
     </header>
 
-    {error && <p role="alert" className="mx-5 mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 sm:mx-7">{error}</p>}
+    <ActionNotice error={error} message={message} onDismiss={() => { setError(''); setMessage('') }} />
 
     {loading ? <p className="p-8 text-sm text-[#718096]">Đang tải lộ trình...</p> : stages.length === 0 ?
       !error && <p className="p-8 text-sm text-[#718096]">Chưa có giai đoạn. Chọn “Giai đoạn” trong danh sách quy trình để thêm.</p> :

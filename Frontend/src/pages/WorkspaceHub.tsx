@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Archive, ArchiveRestore, ArrowRight, BriefcaseBusiness, Check, Copy, CreditCard, LogOut, MailPlus, Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
 import BrandMark from '@/components/BrandMark'
+import ActionNotice from '@/components/ActionNotice'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -24,6 +25,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
   const [billingNotice, setBillingNotice] = useState('')
   const [billingError, setBillingError] = useState('')
   const [name, setName] = useState('')
@@ -69,15 +71,17 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
     setSaving(true)
     setError('')
     setBillingNotice('')
+    setMessage('')
     try {
       const workspace = await createWorkspace(name.trim(), description.trim())
       setWorkspaces(current => [...current, workspace])
       setName('')
       setDescription('')
+      setMessage('Đã tạo workspace.')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không thể tạo workspace.')
       if (e instanceof ApiError && e.status === 402)
         setBillingNotice(e.message)
+      else setError(e instanceof Error ? e.message : 'Không thể tạo workspace.')
     } finally {
       setSaving(false)
     }
@@ -89,11 +93,13 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
     setSaving(true)
     setError('')
     setBillingNotice('')
+    setMessage('')
     setInvite(null)
     setCopied(false)
     try {
       setInvite(await createWorkspaceInvitation(inviteFor, email.trim()))
       setEmail('')
+      setMessage('Đã tạo lời mời.')
     } catch (e) {
       if (e instanceof ApiError && e.status === 402) setBillingNotice(e.message)
       else setError(e instanceof Error ? e.message : 'Không thể tạo lời mời.')
@@ -105,11 +111,12 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
   async function submitWorkspaceEdit(event: FormEvent<HTMLFormElement>, workspaceId: string) {
     event.preventDefault()
     if (saving || !editName.trim()) return
-    setSaving(true); setError('')
+    setSaving(true); setError(''); setMessage(''); setBillingNotice('')
     try {
       const updated = await updateWorkspace(workspaceId, editName.trim(), editDescription.trim())
       setWorkspaces(current => current.map(item => item.id === workspaceId ? updated : item))
       setEditingWorkspaceId('')
+      setMessage('Đã cập nhật workspace.')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể cập nhật workspace.')
     } finally { setSaving(false) }
@@ -120,10 +127,11 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
       ? `Lưu trữ workspace "${workspace.name}"? Dữ liệu sẽ được giữ lại và có thể khôi phục.`
       : `Xóa vĩnh viễn workspace "${workspace.name}" và toàn bộ dữ liệu bên trong? Thao tác này không thể hoàn tác.`
     if (!window.confirm(message)) return
-    setSaving(true); setError('')
+    setSaving(true); setError(''); setMessage(''); setBillingNotice('')
     try {
       await archiveWorkspace(workspace.id)
       await loadWorkspaces()
+      setMessage(billingAccount?.canArchiveWorkspaces ? 'Đã lưu trữ workspace.' : 'Đã xóa workspace.')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể lưu trữ workspace.')
     } finally { setSaving(false) }
@@ -134,10 +142,11 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
       setBillingNotice('Chỉ gói Premium mới có thể khôi phục workspace đã lưu trữ.')
       return
     }
-    setSaving(true); setError('')
+    setSaving(true); setError(''); setMessage(''); setBillingNotice('')
     try {
       await restoreWorkspace(workspace.id)
       await loadWorkspaces()
+      setMessage('Đã khôi phục workspace.')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể khôi phục workspace.')
     } finally { setSaving(false) }
@@ -152,6 +161,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
       await navigator.clipboard.writeText(`${window.location.origin}/invite/${invite.token}`)
       setCopied(true)
       setError('')
+      setMessage('Đã sao chép liên kết mời.')
     } catch {
       setError('Không thể sao chép liên kết. Hãy thử lại trong trình duyệt hỗ trợ clipboard.')
     }
@@ -166,7 +176,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8">
         <Link to="/workspaces" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#101c43]">
           <BrandMark />
-          CRM<span className="text-[#5268b0]">.</span>
+          CloudCRM<span className="text-[#5268b0]">.</span>
         </Link>
         <div className="flex items-center gap-2">
           <InvitationInbox onAccepted={() => { setLoading(true); setError(''); void loadWorkspaces() }} />
@@ -183,7 +193,9 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
     <div className="mx-auto grid max-w-7xl gap-8 px-5 py-9 sm:px-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12 lg:py-14">
       <section>
         {session && <div className="mb-6"><OtpWarning isOtpConfigured={session.user.isOtpConfigured} /></div>}
-        {billingNotice && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><span>{billingNotice}</span><Link to="/billing" className="font-semibold underline underline-offset-4">Xem gói và thanh toán</Link></div>}
+        <ActionNotice error={billingNotice || error} message={message} onDismiss={() => { setError(''); setBillingNotice(''); setMessage('') }}>
+          {billingNotice && <Link to="/billing" className="font-semibold underline underline-offset-4">Xem gói và thanh toán</Link>}
+        </ActionNotice>
         {billingError && <p role="status" className="mb-5 rounded-xl border border-[#e1e8f2] bg-white p-3 text-xs text-[#718096]">{billingError}</p>}
         <div className="mb-8 max-w-2xl">
           <p className="text-xs font-bold tracking-[.18em] text-[#5268b0]">CHỌN KHÔNG GIAN</p>
@@ -191,7 +203,6 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
           <p className="mt-3 text-sm leading-6 text-[#718096]">Mỗi workspace là một không gian riêng để quản lý khách hàng, quy trình và cộng tác cùng đội ngũ.</p>
         </div>
 
-        {error && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         {loading ? <p className="rounded-2xl border border-[#e7ebf3] bg-white p-8 text-sm text-[#718096]">Đang tải workspace...</p> :
           workspaces.length ? <div className="grid gap-4 sm:grid-cols-2">
             {workspaces.map((workspace, index) => {

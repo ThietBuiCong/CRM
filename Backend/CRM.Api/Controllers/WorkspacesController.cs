@@ -494,17 +494,24 @@ public sealed class WorkspacesController(CrmDbContext db, IBillingService billin
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT id FROM workspace_invitations WHERE id = {id} FOR UPDATE", cancellationToken);
         var invitation = await db.WorkspaceInvitations.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
-        if (invitation is null || invitation.Status != "pending" || invitation.ExpiresAt <= DateTime.UtcNow)
-            return NotFound();
+        if (invitation is null)
+            return NotFound(new { message = "Không tìm thấy lời mời. Hãy kiểm tra liên kết hoặc liên hệ người mời." });
         if (!string.Equals(invitation.Email, email, StringComparison.OrdinalIgnoreCase))
-            return Forbid();
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Tài khoản đang đăng nhập không khớp với email được mời. Vui lòng đăng nhập bằng tài khoản được mời."
+            });
+        if (invitation.Status != "pending")
+            return NotFound(new { message = "Lời mời này đã được xử lý. Hãy liên hệ người mời nếu bạn cần lời mời mới." });
+        if (invitation.ExpiresAt <= DateTime.UtcNow)
+            return NotFound(new { message = "Lời mời đã hết hạn. Hãy liên hệ người mời để nhận lời mời mới." });
         if (status == "accepted")
         {
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT id FROM workspaces WHERE id = {invitation.WorkspaceId} FOR UPDATE", cancellationToken);
             if (!await db.Workspaces.AnyAsync(
                     x => x.Id == invitation.WorkspaceId && !x.IsArchived, cancellationToken))
-                return NotFound();
+                return NotFound(new { message = "Workspace không còn khả dụng. Hãy liên hệ người mời." });
         }
 
         await db.Database.ExecuteSqlInterpolatedAsync(
@@ -542,7 +549,7 @@ public sealed class WorkspacesController(CrmDbContext db, IBillingService billin
             .Select(x => (Guid?)x.Id)
             .SingleOrDefaultAsync(cancellationToken);
         return invitationId is null
-            ? NotFound()
+            ? NotFound(new { message = "Không tìm thấy lời mời. Hãy kiểm tra liên kết hoặc liên hệ người mời." })
             : await RespondInvitationById(invitationId.Value, status, cancellationToken);
     }
 

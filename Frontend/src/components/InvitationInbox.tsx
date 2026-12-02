@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Inbox, RefreshCw, X } from 'lucide-react'
+import ActionNotice from '@/components/ActionNotice'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { listCalendarInvitations, listIncomingInvitations, respondToInvitation } from '@/services/crm'
@@ -52,6 +53,7 @@ function InvitationInbox({ onAccepted }: { onAccepted: () => void }) {
   const notificationCount = invitations.length + calendarInvitations.length
 
   return <div className="relative">
+    <ActionNotice error={error} message={message} onDismiss={() => { setError(''); setMessage('') }} />
     <Button type="button" variant="ghost" size="icon" aria-label={`Hòm thư thông báo${notificationCount ? `, ${notificationCount} thông báo mới` : ''}`} aria-expanded={open} aria-controls="invitation-inbox" title="Hòm thư thông báo" onClick={() => { const next = !open; setOpen(next); if (next) { setError(''); setLoading(true); void loadInvitations() } }} className="relative text-[#52627c]">
       <Inbox />
       {notificationCount > 0 && <Badge className="absolute -right-1 -top-1 min-w-5 justify-center rounded-full border-2 border-white bg-[#d94a59] px-1 text-[10px] leading-4 text-white">{notificationCount > 9 ? '9+' : notificationCount}</Badge>}
@@ -61,8 +63,6 @@ function InvitationInbox({ onAccepted }: { onAccepted: () => void }) {
         <div><h2 className="text-sm font-semibold">Hòm thư thông báo</h2><p className="mt-0.5 text-xs text-[#8a97aa]">{notificationCount} thông báo mới</p></div>
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Tải lại lời mời" title="Tải lại" disabled={loading} onClick={() => { setError(''); setLoading(true); void loadInvitations() }}><RefreshCw className={loading ? 'animate-spin' : ''} /></Button>
       </header>
-      {error && <p role="alert" className="mx-3 mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
-      {message && <p role="status" className="mx-3 mt-3 rounded-lg bg-[#eff8f3] px-3 py-2 text-xs text-[#28745e]">{message}</p>}
       <div className="max-h-[min(65vh,440px)] overflow-y-auto p-3">
         {loading ? <p className="px-3 py-8 text-center text-sm text-[#8491a5]">Đang tải lời mời...</p> :
           notificationCount === 0 ? <div className="px-4 py-8 text-center"><span className="mx-auto grid size-11 place-items-center rounded-2xl bg-[#f3f6fb] text-[#8291a7]"><Inbox className="size-5" /></span><p className="mt-3 text-sm font-medium text-[#52627c]">Hòm thư đang trống</p><p className="mt-1 text-xs text-[#98a4b5]">Lời mời workspace và lịch hẹn sẽ xuất hiện ở đây.</p></div> : <>

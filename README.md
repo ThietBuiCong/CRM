@@ -1,4 +1,4 @@
-# CRM
+# CloudCRM
 
 ## Supabase PostgreSQL
 
@@ -93,3 +93,5 @@ Get-Content -Raw .\Backend\CRM.Api\Data\add_workspace_archived_column.sql | dock
 The script adds nullable columns without changing existing user data. It fails if any of the columns already exist; inspect the schema before applying it to another database. Do not run it against a shared or production database without approval and a backup.
 
 Users can set up OTP in **Dashboard → Hồ sơ** with an authenticator app. Password changes require the account email, a current six-digit authenticator code, and a new password of at least 12 characters.
+New authenticator entries use the name `CloudCRM`; existing entries named `CRM`
+remain valid and do not need to be set up again.

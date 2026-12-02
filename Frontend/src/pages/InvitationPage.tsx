@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowRight, Check, Mail } from 'lucide-react'
 import BrandMark from '@/components/BrandMark'
+import ActionNotice from '@/components/ActionNotice'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { ApiError } from '@/services/api'
 import { acceptWorkspaceInvitation } from '@/services/crm'
 import type { AuthSession } from '@/types/auth'
 
@@ -23,7 +25,12 @@ function InvitationPage({ session }: { session: AuthSession | null }) {
       await acceptWorkspaceInvitation(token)
       navigate('/workspaces', { replace: true })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không thể chấp nhận lời mời.')
+      if (e instanceof ApiError && !e.hasServerMessage && e.status === 404)
+        setError('Không tìm thấy lời mời hoặc dịch vụ xử lý lời mời. Hãy kiểm tra liên kết hoặc liên hệ người mời.')
+      else if (e instanceof ApiError && !e.hasServerMessage && e.status === 403)
+        setError('Bạn không có quyền xử lý lời mời. Hãy đăng nhập bằng tài khoản được mời.')
+      else
+        setError(e instanceof Error ? e.message : 'Không thể chấp nhận lời mời.')
     } finally {
       setLoading(false)
     }
@@ -40,7 +47,7 @@ function InvitationPage({ session }: { session: AuthSession | null }) {
           <Button asChild className="h-10 bg-[#243d9a] text-white hover:bg-[#1c327f]"><Link to="/login" state={{ from: returnTo }}>Đăng nhập để tiếp tục <ArrowRight /></Link></Button>
           <Button asChild variant="outline" className="h-10"><Link to="/signup" state={{ from: returnTo }}>Tạo tài khoản mới</Link></Button>
         </div> : <div className="mt-7">
-          {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          <ActionNotice error={error} onDismiss={() => setError('')} />
           <Button onClick={() => void accept()} disabled={loading} className="h-10 w-full bg-[#243d9a] text-white hover:bg-[#1c327f]">{loading ? 'Đang tham gia...' : 'Chấp nhận lời mời'} <Check /></Button>
         </div>}
         <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-[#8a97aa]"><Mail className="size-3.5" /> Lời mời chỉ dùng được với email được mời.</p>

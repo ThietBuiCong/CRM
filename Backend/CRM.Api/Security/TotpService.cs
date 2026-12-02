@@ -13,8 +13,8 @@ public static class TotpService
 
     public static string CreateProvisioningUri(string email, string secret)
     {
-        var label = Uri.EscapeDataString($"CRM:{email}");
-        var issuer = Uri.EscapeDataString("CRM");
+        var label = Uri.EscapeDataString($"CloudCRM:{email}");
+        var issuer = Uri.EscapeDataString("CloudCRM");
         return $"otpauth://totp/{label}?secret={secret}&issuer={issuer}&algorithm=SHA1&digits={CodeLength}&period={PeriodSeconds}";
     }
 

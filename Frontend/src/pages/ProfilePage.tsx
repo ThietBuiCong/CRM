@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AlertTriangle, KeyRound, ShieldCheck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import ActionNotice from '@/components/ActionNotice'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -111,8 +112,7 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
       <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#101c43]">Hồ sơ và bảo mật</h1>
       <p className="mt-1 text-sm text-[#8998ae]">Thiết lập OTP và quản lý mật khẩu tài khoản.</p>
     </div>
-    {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-    {message && <p role="status" className="mb-4 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{message}</p>}
+    <ActionNotice error={error} message={message} onDismiss={() => { setError(''); setMessage('') }} />
     {loading ? <p className="rounded-2xl bg-white p-6 text-sm text-[#718096]">Đang tải hồ sơ...</p> : profile && <>
       <div className="rounded-2xl bg-white p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-[#17264a]">Thông tin tài khoản</h2>
@@ -150,7 +150,7 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
         </form>}
         {setup && <div className="mt-5 space-y-5">
           <div className="rounded-xl border border-[#e2e8f4] bg-[#f8faff] p-4">
-            <p className="text-sm font-medium text-[#243d9a]">Thêm CRM vào ứng dụng Authenticator</p>
+            <p className="text-sm font-medium text-[#243d9a]">Thêm CloudCRM vào ứng dụng Authenticator</p>
             {isRecoverySetup && <p className="mt-2 text-xs leading-5 text-amber-800">Mã OTP hiện tại vẫn dùng được cho đến khi xác nhận mã mới. Sau khi xác nhận, mã cũ sẽ không còn hiệu lực.</p>}
             <p className="mt-2 text-xs leading-5 text-[#718096]">Mở ứng dụng Authenticator, nhấn dấu + và quét mã QR bên dưới. Sau đó nhập mã 6 số ứng dụng tạo ra để xác nhận. Nếu không quét được, chọn cách nhập khóa thủ công và dùng khóa thiết lập bên dưới.</p>
             <div className="mt-4 flex w-fit rounded-xl bg-white p-3">

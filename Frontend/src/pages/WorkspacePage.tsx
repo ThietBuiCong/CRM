@@ -108,7 +108,7 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
     </aside>
     </Tooltip.Provider>
     <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-[#e1e8f2] bg-white px-4 py-3 sm:px-7">
-      <Link to="/workspaces" className="mr-1 flex items-center gap-2 text-lg font-bold tracking-tight text-[#101c43]"><BrandMark /><span>CRM<span className="text-[#5268b0]">.</span></span></Link>
+      <Link to="/workspaces" className="mr-1 flex items-center gap-2 text-lg font-bold tracking-tight text-[#101c43]"><BrandMark /><span>CloudCRM<span className="text-[#5268b0]">.</span></span></Link>
       <label className="sr-only" htmlFor="workspace-select">Chọn workspace</label><Select id="workspace-select" value={workspaceId} onValueChange={value => { setWorkspaceId(value); setSearchParams({ workspaceId: value }) }} options={workspaces.length === 0 ? [{ value: '', label: 'Đang tải workspace' }] : workspaces.map(w => ({ value: w.id, label: w.name }))} className="h-9 w-auto max-w-48 rounded-full text-xs font-medium text-[#243d9a]" />
       <span className="hidden text-sm text-[#9aa8bb] md:inline">/</span><span className="hidden text-sm text-[#718096] md:inline">{currentPage}</span>
       <div className="ml-auto flex items-center gap-2">
@@ -123,7 +123,7 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
             <ChevronDown className="size-4" />
           </Button>
           {profileMenuOpen && <div role="menu" aria-label="Menu người dùng" className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-[#e1e8f2] bg-white py-1 shadow-lg">
-            <div className="border-b border-[#edf1f7] px-4 py-3"><p className="truncate text-sm font-semibold text-[#17264a]">{session.user.fullName}</p><p className="mt-0.5 text-xs text-[#8998ae]">Tài khoản CRM</p></div>
+            <div className="border-b border-[#edf1f7] px-4 py-3"><p className="truncate text-sm font-semibold text-[#17264a]">{session.user.fullName}</p><p className="mt-0.5 text-xs text-[#8998ae]">Tài khoản CloudCRM</p></div>
             <Link to="/dashboard/profile" role="menuitem" onClick={() => setProfileMenuOpen(false)} className="flex items-center gap-2 px-4 py-3 text-sm text-[#42536e] hover:bg-[#f4f6fb]">
               <UserRound className="size-4" /> Hồ sơ và bảo mật
             </Link>
