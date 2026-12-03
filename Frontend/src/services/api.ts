@@ -10,7 +10,7 @@ let sessionEnded = false
 export function request(path: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers)
   headers.set('X-CRM-Request', '1')
-  if (options.body) headers.set('Content-Type', 'application/json')
+  if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   return fetch(`/api${path}`, { ...options, headers, credentials: 'same-origin', cache: 'no-store' })
 }
 

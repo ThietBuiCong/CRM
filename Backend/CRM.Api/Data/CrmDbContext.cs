@@ -14,6 +14,8 @@ public partial class CrmDbContext : DbContext
 
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
+    public virtual DbSet<FileAttachment> FileAttachments { get; set; }
+
     public virtual DbSet<CalendarEvent> CalendarEvents { get; set; }
 
     public virtual DbSet<CalendarEventAttendee> CalendarEventAttendees { get; set; }
@@ -95,6 +97,25 @@ public partial class CrmDbContext : DbContext
                 .HasForeignKey(d => d.WorkspaceId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_audit_logs_workspace");
+        });
+
+        modelBuilder.Entity<FileAttachment>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("file_attachments_pkey");
+            entity.ToTable("file_attachments");
+            entity.HasIndex(e => new { e.EntityType, e.EntityId }, "idx_file_attachments_entity");
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.WorkspaceId).HasColumnName("workspace_id");
+            entity.Property(e => e.UploadedBy).HasColumnName("uploaded_by");
+            entity.Property(e => e.EntityType).HasMaxLength(30).HasColumnName("entity_type");
+            entity.Property(e => e.EntityId).HasColumnName("entity_id");
+            entity.Property(e => e.FileName).HasMaxLength(255).HasColumnName("file_name");
+            entity.Property(e => e.ContentType).HasMaxLength(255).HasColumnName("content_type");
+            entity.Property(e => e.Size).HasColumnName("size");
+            entity.Property(e => e.StorageProvider).HasMaxLength(30).HasColumnName("storage_provider");
+            entity.Property(e => e.StorageKey).HasMaxLength(1024).HasColumnName("storage_key");
+            entity.Property(e => e.StorageUrl).HasMaxLength(2048).HasColumnName("storage_url");
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at");
         });
 
         modelBuilder.Entity<CalendarEvent>(entity =>

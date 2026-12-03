@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AlertTriangle, KeyRound, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, FileImage, KeyRound, ShieldCheck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import ActionNotice from '@/components/ActionNotice'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { changePassword, getUserProfile, setupOtp, setupOtpRecovery, updateUserProfile, verifyOtpRecovery, verifyOtpSetup, type OtpSetup, type UserProfile } from '@/services/auth'
+import { changePassword, getUserProfile, setupOtp, setupOtpRecovery, updateUserProfile, uploadAvatar, verifyOtpRecovery, verifyOtpSetup, type OtpSetup, type UserProfile } from '@/services/auth'
 import type { AuthUser } from '@/types/auth'
 
 function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthUser, 'fullName' | 'avatarUrl' | 'isOtpConfigured'>) => void }) {
@@ -22,6 +22,7 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -32,8 +33,10 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
     setSaving(true); setError(''); setMessage('')
     try {
       const updated = await updateUserProfile(profile.fullName.trim(), profile.avatarUrl ?? '')
-      setProfile(current => current ? { ...current, fullName: updated.fullName, avatarUrl: updated.avatarUrl } : current)
-      onProfileUpdated({ fullName: updated.fullName, avatarUrl: updated.avatarUrl, isOtpConfigured: profile.isOtpConfigured })
+      const avatarUrl = avatarFile ? (await uploadAvatar(avatarFile)).url : updated.avatarUrl
+      setProfile(current => current ? { ...current, fullName: updated.fullName, avatarUrl } : current)
+      onProfileUpdated({ fullName: updated.fullName, avatarUrl, isOtpConfigured: profile.isOtpConfigured })
+      setAvatarFile(null)
       setMessage('Đã cập nhật thông tin cá nhân.')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể cập nhật thông tin cá nhân.')
@@ -119,7 +122,25 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
         <p className="mt-1 text-sm text-[#718096]">Email tài khoản không thể thay đổi.</p>
         <form onSubmit={submitProfileUpdate} className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2"><Label htmlFor="profile-full-name">Họ và tên</Label><Input id="profile-full-name" required maxLength={150} value={profile.fullName} onChange={event => setProfile(current => current ? { ...current, fullName: event.target.value } : current)} /></div>
-          <div className="space-y-2"><Label htmlFor="profile-avatar-url">Ảnh đại diện (URL)</Label><Input id="profile-avatar-url" type="url" maxLength={2048} value={profile.avatarUrl ?? ''} onChange={event => setProfile(current => current ? { ...current, avatarUrl: event.target.value } : current)} placeholder="https://..." /></div>
+          <div className="space-y-2">
+            <Label htmlFor="profile-avatar-file">Ảnh đại diện</Label>
+            <div className="flex items-center gap-3">
+              <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e6edff] text-[#243d9a]">
+                {profile.avatarUrl ? <img src={profile.avatarUrl} alt="Ảnh đại diện hiện tại" className="size-full object-cover" /> : <FileImage className="size-5" />}
+              </span>
+              <Input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={saving} onChange={event => {
+                const file = event.currentTarget.files?.[0] ?? null
+                if (file && file.size > 5 * 1024 * 1024) {
+                  setError('Ảnh đại diện không được vượt quá 5 MB.')
+                  event.currentTarget.value = ''
+                  return
+                }
+                setAvatarFile(file)
+              }} />
+            </div>
+            {avatarFile && <p className="text-xs text-[#718096]">Sẽ tải lên: {avatarFile.name}</p>}
+            <p className="text-xs text-[#8998ae]">PNG, JPEG, GIF hoặc WebP; tối đa 5 MB.</p>
+          </div>
           <div className="sm:col-span-2"><p className="text-xs text-[#8998ae]">Email tài khoản: <span className="font-medium text-[#52627c]">{profile.email}</span></p></div>
           <div className="sm:col-span-2"><Button type="submit" disabled={saving} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang lưu...' : 'Lưu thông tin cá nhân'}</Button></div>
         </form>

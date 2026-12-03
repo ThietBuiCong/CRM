@@ -13,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<IWorkspaceReportService, WorkspaceReportService>();
 builder.Services.AddScoped<IBillingService, BillingService>();
+builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
 builder.Services.AddSingleton<CrmTokenService>();
 var dataProtection = builder.Services.AddDataProtection().SetApplicationName("CRM.Api");
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];

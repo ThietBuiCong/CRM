@@ -21,6 +21,7 @@
 !Backend/CRM.Api/Data/add_workspace_archived_column.sql
 !Backend/CRM.Api/Data/add_calendar_external_attendees.sql
 !Backend/CRM.Api/Data/add_billing_support.sql
+!Backend/CRM.Api/Data/add_file_attachments.sql
 
 # User-specific files
 *.rsuser

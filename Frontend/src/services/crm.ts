@@ -70,7 +70,7 @@ export function listRecords(section: string, workspaceId: string, page: number) 
 export function saveRecord(section: string, workspaceId: string, id: string | undefined, body: object) {
   const config = endpoint(section)
   const path = config.path + (id ? `/${id}` : '') + (id && config.queryOnItem ? `?workspaceId=${encodeURIComponent(workspaceId)}` : '')
-  return api<void>(path, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) })
+  return api<{ id: string }>(path, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) })
 }
 export function deleteRecord(section: string, workspaceId: string, id: string) {
   const config = endpoint(section)
@@ -148,5 +148,24 @@ export function updateOpportunityStatus(id: string, status: string) {
 }
 export function saveActivity(kind: 'tasks' | 'calendar', id: string | undefined, body: object) {
   const path = kind === 'tasks' ? '/tasks' : '/calendar-events'
-  return api<void>(`${path}${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) })
+  return api<{ id: string }>(`${path}${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) })
+}
+
+export interface FileAttachment {
+  id: string
+  fileName: string
+  contentType: string
+  size: number
+  url: string
+  createdAt: string
+}
+
+export function listFileAttachments(entityType: string, entityId: string) {
+  return api<FileAttachment[]>(`/files/${entityType}/${entityId}`)
+}
+
+export function uploadFileAttachment(entityType: string, entityId: string, file: File) {
+  const body = new FormData()
+  body.append('file', file)
+  return api<FileAttachment>(`/files/${entityType}/${entityId}`, { method: 'POST', body })
 }

@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { listOpportunities, listWorkspaceMembers, saveActivity } from '@/services/crm'
+import FileAttachments from '@/components/FileAttachments'
+import { listOpportunities, listWorkspaceMembers, saveActivity, uploadFileAttachment } from '@/services/crm'
 import type { OpportunityOption, RecordItem, WorkspaceMemberOption } from '@/types/crm'
 
 function stringValue(value: RecordItem[string] | undefined) {
@@ -52,6 +53,9 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
   const [externalEmail, setExternalEmail] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const [savedEntityId, setSavedEntityId] = useState<string | null>(item?.id ?? null)
+  const [attachmentReload, setAttachmentReload] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -117,8 +121,22 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
           assigneeUserIds,
         }
     try {
-      await saveActivity(kind, item?.id, body)
-      onSaved()
+      const currentId = savedEntityId ?? item?.id ?? null
+      const saved = await saveActivity(kind, currentId ?? undefined, body)
+      const entityId = currentId ?? saved.id
+      setSavedEntityId(entityId)
+      let failed = false
+      for (const file of pendingFiles) {
+        try {
+          await uploadFileAttachment(kind === 'tasks' ? 'task' : 'calendar_event', entityId, file)
+          setPendingFiles(current => current.filter(candidate => candidate !== file))
+          setAttachmentReload(current => current + 1)
+        } catch (uploadError) {
+          failed = true
+          setError(uploadError instanceof Error ? `Đã lưu biểu mẫu nhưng không thể tải tệp "${file.name}": ${uploadError.message}` : `Không thể tải tệp "${file.name}".`)
+        }
+      }
+      if (!failed) onSaved()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể lưu.')
     } finally {
@@ -176,6 +194,7 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
         <p className="text-xs text-[#8491a5]">{kind === 'tasks' ? 'Có thể chọn nhiều người hoặc để trống. Các thành viên cùng chia sẻ trạng thái công việc.' : 'Thành viên được chọn sẽ nhận lời mời trong hòm thư của ứng dụng.'}</p>
       </fieldset>
       <div className="space-y-2 sm:col-span-2"><Label htmlFor="activity-description">Mô tả / kế hoạch</Label><textarea id="activity-description" rows={3} value={description} onChange={event => setDescription(event.target.value)} className="w-full resize-y rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></div>
+      <FileAttachments entityType={kind === 'tasks' ? 'task' : 'calendar_event'} entityId={savedEntityId ?? item?.id ?? null} pendingFiles={pendingFiles} onPendingFilesChange={setPendingFiles} reloadKey={attachmentReload} disabled={saving} />
     </div>
     <ActionNotice error={error} onDismiss={() => setError('')} />
     <div className="mt-5 flex gap-2"><Button disabled={saving || (kind === 'tasks' && (membersLoading || !!currentMembers?.error || unavailableAssignees.length > 0))} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang lưu...' : 'Lưu'}</Button><Button type="button" variant="outline" onClick={onCancel}>Hủy</Button></div>

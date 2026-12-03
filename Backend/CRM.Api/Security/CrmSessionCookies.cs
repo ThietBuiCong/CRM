@@ -24,7 +24,7 @@ public static class CrmSessionCookies
     private static CookieOptions Options(HttpContext context, IWebHostEnvironment environment, string path, TimeSpan? maxAge) => new()
     {
         HttpOnly = true,
-        Secure = !environment.IsDevelopment() || context.Request.IsHttps,
+        // Secure = !environment.IsDevelopment() || context.Request.IsHttps,
         SameSite = SameSiteMode.Strict,
         Path = path,
         MaxAge = maxAge,

@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { listOpportunityCompanies, listOpportunityContacts, listPipelines, listStages, saveRecord } from '@/services/crm'
+import FileAttachments from '@/components/FileAttachments'
+import { listOpportunityCompanies, listOpportunityContacts, listPipelines, listStages, saveRecord, uploadFileAttachment } from '@/services/crm'
 import type { Option, RecordItem } from '@/types/crm'
 
 
@@ -36,6 +37,9 @@ function OpportunityForm({ workspaceId, item, onSaved, onCancel }: {
   const [status, setStatus] = useState(String(item?.status ?? 'open'))
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const [savedEntityId, setSavedEntityId] = useState<string | null>(item?.id ?? null)
+  const [attachmentReload, setAttachmentReload] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -68,7 +72,24 @@ function OpportunityForm({ workspaceId, item, onSaved, onCancel }: {
     if (!title.trim() || !pipelineId || !stageId) { setError('Vui lòng chọn quy trình, giai đoạn và nhập tiêu đề.'); return }
     setSaving(true); setError('')
     const body = { workspaceId, pipelineId, stageId, title: title.trim(), expectedValue: Number(value), probability: Number(probability), status, companyId: companyId || null, contactId: contactId || null, description: item?.description ?? null, expectedCloseDate: item?.expectedCloseDate ?? null }
-    try { await saveRecord('opportunities', workspaceId, item?.id, body); onSaved() }
+    try {
+      const currentId = savedEntityId ?? item?.id ?? undefined
+      const saved = await saveRecord('opportunities', workspaceId, currentId, body)
+      const entityId = currentId ?? saved.id
+      setSavedEntityId(entityId)
+      let failed = false
+      for (const file of pendingFiles) {
+        try {
+          await uploadFileAttachment('opportunity', entityId, file)
+          setPendingFiles(current => current.filter(candidate => candidate !== file))
+          setAttachmentReload(current => current + 1)
+        } catch (uploadError) {
+          failed = true
+          setError(uploadError instanceof Error ? `Đã lưu cơ hội nhưng không thể tải tệp "${file.name}": ${uploadError.message}` : `Không thể tải tệp "${file.name}".`)
+        }
+      }
+      if (!failed) onSaved()
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'Không thể lưu cơ hội.') }
     finally { setSaving(false) }
   }
@@ -81,6 +102,7 @@ function OpportunityForm({ workspaceId, item, onSaved, onCancel }: {
     <div className="space-y-2"><Label htmlFor="op-status">Trạng thái</Label><Select id="op-status" value={status} onValueChange={setStatus} options={[{ value: 'open', label: 'Đang mở' }, { value: 'won', label: 'Thành công' }, { value: 'lost', label: 'Không thành công' }]} /></div>
     <div className="space-y-2"><Label htmlFor="op-value">Giá trị dự kiến *</Label><Input id="op-value" type="number" required min="0" step="any" value={value} onChange={e => setValue(e.target.value)} /></div>
     <div className="space-y-2"><Label htmlFor="op-probability">Xác suất (%) *</Label><Input id="op-probability" type="number" required min="0" max="100" step="1" value={probability} onChange={e => setProbability(e.target.value)} /></div>
+    <FileAttachments entityType="opportunity" entityId={savedEntityId ?? item?.id ?? null} pendingFiles={pendingFiles} onPendingFilesChange={setPendingFiles} reloadKey={attachmentReload} disabled={saving} />
   </div>{pipelines.length === 0 && <p className="mt-4 text-sm text-slate-500">Tạo quy trình và giai đoạn trước khi thêm cơ hội.</p>}{referencesError && <p role="alert" className="mt-4 text-sm text-red-700">Không thể tải khách hàng và công ty: {referencesError} <button type="button" className="underline" onClick={() => setReferencesRevision(current => current + 1)}>Thử lại</button></p>}<ActionNotice error={error} onDismiss={() => setError('')} /><div className="mt-5 flex gap-2"><Button disabled={saving || referencesLoading || !!referencesError} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang lưu...' : 'Lưu'}</Button><Button type="button" variant="outline" onClick={onCancel}>Hủy</Button></div></form>
 }
 

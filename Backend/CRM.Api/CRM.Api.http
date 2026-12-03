@@ -12,6 +12,7 @@
 @invitationId = 00000000-0000-0000-0000-000000000010
 @invitationToken = replace-with-invitation-token
 @auditLogId = 00000000-0000-0000-0000-000000000011
+@fileId = 00000000-0000-0000-0000-000000000012
 
 ### Health and readiness
 GET {{baseUrl}}/api/health
@@ -97,6 +98,18 @@ Content-Type: application/json
 ###
 GET {{baseUrl}}/api/users/profile
 Authorization: Bearer {{token}}
+
+### Upload a profile avatar (multipart form field name: file; image only, max 5 MB)
+POST {{baseUrl}}/api/files/avatar
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=crmfile
+
+--crmfile
+Content-Disposition: form-data; name="file"; filename="avatar.png"
+Content-Type: image/png
+
+< ./avatar.png
+--crmfile--
 
 ### Users (self-service; global admin operations require additional schema/policy)
 GET {{baseUrl}}/api/users
@@ -354,6 +367,10 @@ Content-Type: application/json
 GET {{baseUrl}}/api/opportunities?workspaceId={{workspaceId}}
 Authorization: Bearer {{token}}
 
+### List opportunity attachments
+GET {{baseUrl}}/api/files/opportunity/{{opportunityId}}
+Authorization: Bearer {{token}}
+
 ###
 GET {{baseUrl}}/api/opportunities/{{opportunityId}}?workspaceId={{workspaceId}}
 Authorization: Bearer {{token}}
@@ -420,6 +437,30 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/api/tasks?workspaceId={{workspaceId}}&page=1&pageSize=50
 Authorization: Bearer {{token}}
 
+### List task attachments
+GET {{baseUrl}}/api/files/task/{{taskId}}
+Authorization: Bearer {{token}}
+
+### Upload a task attachment (multipart form field name: file; max 20 MB)
+POST {{baseUrl}}/api/files/task/{{taskId}}
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=crmfile
+
+--crmfile
+Content-Disposition: form-data; name="file"; filename="notes.txt"
+Content-Type: text/plain
+
+Follow-up notes
+--crmfile--
+
+### Download an attachment
+GET {{baseUrl}}/api/files/{{fileId}}/content
+Authorization: Bearer {{token}}
+
+### Delete an attachment (workspace editor/owner or avatar owner)
+DELETE {{baseUrl}}/api/files/{{fileId}}
+Authorization: Bearer {{token}}
+
 ###
 GET {{baseUrl}}/api/tasks/{{taskId}}?workspaceId={{workspaceId}}
 Authorization: Bearer {{token}}
@@ -455,6 +496,10 @@ Authorization: Bearer {{token}}
 
 ### Calendar events
 GET {{baseUrl}}/api/calendar-events?workspaceId={{workspaceId}}&page=1&pageSize=50
+Authorization: Bearer {{token}}
+
+### List calendar event attachments
+GET {{baseUrl}}/api/files/calendar_event/{{eventId}}
 Authorization: Bearer {{token}}
 
 ###

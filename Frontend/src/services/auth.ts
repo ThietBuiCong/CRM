@@ -50,6 +50,12 @@ export function updateUserProfile(fullName: string, avatarUrl: string) {
   })
 }
 
+export function uploadAvatar(file: File) {
+  const body = new FormData()
+  body.append('file', file)
+  return api<{ url: string }>('/files/avatar', { method: 'POST', body })
+}
+
 export function setupOtp(email: string) {
   return api<OtpSetup>('/auth/otp/setup', { method: 'POST', body: JSON.stringify({ email }) })
 }
