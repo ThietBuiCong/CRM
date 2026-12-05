@@ -12,10 +12,17 @@ namespace CRM.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/files")]
-public sealed class FilesController(CrmDbContext db, IFileStorageService storage) : ControllerBase
+public sealed class FilesController(
+    CrmDbContext db,
+    IEnumerable<IFileStorageService> storageServices,
+    IConfiguration configuration) : ControllerBase
 {
     private const long MaxFileSize = 20 * 1024 * 1024;
     private const long MaxAvatarSize = 5 * 1024 * 1024;
+    private readonly Dictionary<string, IFileStorageService> _storageByProvider =
+        storageServices.ToDictionary(x => x.Provider, StringComparer.OrdinalIgnoreCase);
+    private readonly string _uploadProvider =
+        configuration["Storage:Provider"]?.Trim().ToLowerInvariant() ?? "local";
 
     [HttpGet("{entityType}/{entityId:guid}")]
     public async Task<IActionResult> List(string entityType, Guid entityId, CancellationToken cancellationToken)
@@ -107,7 +114,8 @@ public sealed class FilesController(CrmDbContext db, IFileStorageService storage
                 return NotFound();
         }
 
-        var stream = await storage.OpenReadAsync(attachment.StorageKey, cancellationToken);
+        var stream = await GetStorage(attachment.StorageProvider)
+            .OpenReadAsync(attachment.StorageKey, cancellationToken);
         if (stream is null)
             return NotFound();
         Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -141,7 +149,7 @@ public sealed class FilesController(CrmDbContext db, IFileStorageService storage
 
         db.FileAttachments.Remove(attachment);
         await db.SaveChangesAsync(cancellationToken);
-        await storage.DeleteAsync(attachment.StorageKey, cancellationToken);
+        await GetStorage(attachment.StorageProvider).DeleteAsync(attachment.StorageKey, cancellationToken);
         if (attachment.EntityType == "avatar")
         {
             var user = await db.Users.SingleOrDefaultAsync(x => x.Id == userId, cancellationToken);
@@ -159,6 +167,7 @@ public sealed class FilesController(CrmDbContext db, IFileStorageService storage
         IFormFile file, CancellationToken cancellationToken)
     {
         var id = Guid.NewGuid();
+        var storage = GetStorage(_uploadProvider);
         var storageKey = await storage.SaveAsync(id, file, cancellationToken);
         var attachment = new FileAttachment
         {
@@ -170,7 +179,7 @@ public sealed class FilesController(CrmDbContext db, IFileStorageService storage
             FileName = Path.GetFileName(file.FileName),
             ContentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType,
             Size = file.Length,
-            StorageProvider = "local",
+            StorageProvider = storage.Provider,
             StorageKey = storageKey,
             StorageUrl = $"/api/files/{id:D}/content",
             CreatedAt = DateTime.UtcNow
@@ -179,6 +188,11 @@ public sealed class FilesController(CrmDbContext db, IFileStorageService storage
         await db.SaveChangesAsync(cancellationToken);
         return attachment;
     }
+
+    private IFileStorageService GetStorage(string provider) =>
+        _storageByProvider.TryGetValue(provider, out var storage)
+            ? storage
+            : throw new InvalidOperationException($"Storage provider '{provider}' is not configured.");
 
     private async Task<Guid?> GetWorkspaceId(string entityType, Guid entityId, CancellationToken cancellationToken) =>
         entityType switch

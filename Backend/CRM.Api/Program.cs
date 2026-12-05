@@ -7,13 +7,30 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
+using Amazon;
+using Amazon.S3;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var storageProvider = builder.Configuration["Storage:Provider"]?.Trim().ToLowerInvariant() ?? "local";
+if (storageProvider is not ("local" or "s3"))
+    throw new InvalidOperationException("Storage:Provider must be either 'local' or 's3'.");
 
 builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<IWorkspaceReportService, WorkspaceReportService>();
 builder.Services.AddScoped<IBillingService, BillingService>();
 builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
+var awsRegion = builder.Configuration["AWS:Region"];
+var s3Bucket = builder.Configuration["Storage:S3Bucket"];
+if (storageProvider == "s3" || (!string.IsNullOrWhiteSpace(awsRegion) && !string.IsNullOrWhiteSpace(s3Bucket)))
+{
+    if (string.IsNullOrWhiteSpace(awsRegion) || string.IsNullOrWhiteSpace(s3Bucket))
+        throw new InvalidOperationException("Configure AWS:Region and Storage:S3Bucket to use S3 storage.");
+
+    builder.Services.AddSingleton<IAmazonS3>(_ =>
+        new AmazonS3Client(RegionEndpoint.GetBySystemName(awsRegion)));
+    builder.Services.AddScoped<IFileStorageService, S3FileStorageService>();
+}
 builder.Services.AddSingleton<CrmTokenService>();
 var dataProtection = builder.Services.AddDataProtection().SetApplicationName("CRM.Api");
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];

@@ -4,6 +4,8 @@ namespace CRM.Api.Business.Services;
 
 public sealed class LocalFileStorageService(IConfiguration configuration) : IFileStorageService
 {
+    public string Provider => "local";
+
     private readonly string _root = Path.GetFullPath(configuration["Storage:LocalPath"]
         ?? Path.Combine(Path.GetTempPath(), "crm-api-uploads"));
 
