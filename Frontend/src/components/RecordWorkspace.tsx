@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/select'
 import CompanyLogo from '@/components/CompanyLogo'
 import UserAvatar from '@/components/UserAvatar'
 import FileAttachments from '@/components/FileAttachments'
-import type { RecordItem } from '@/types/crm'
+import type { CompanyOption, RecordItem } from '@/types/crm'
 
 interface Field { key: string; label: string }
 interface Props {
@@ -14,6 +14,9 @@ interface Props {
   description: string
   fields: Field[]
   columns: string[]
+  companies?: CompanyOption[]
+  companiesLoading?: boolean
+  companiesError?: boolean
   avatarField?: string
   logoField?: string
   attachmentType?: 'task' | 'opportunity' | 'calendar_event'
@@ -63,7 +66,7 @@ function linkedValue(key: string, value: RecordItem[string], displayValue: Props
   })
 }
 
-export default function RecordWorkspace({ title, description, fields, columns, avatarField, logoField, attachmentType, items, total, loading, editable, paginated, canEditItem, canDeleteItem, statusOptions, statusFilterOptions, statusLoadingId, onStatusChange, displayValue, onEdit, onDelete }: Props) {
+export default function RecordWorkspace({ title, description, fields, columns, companies, companiesLoading, companiesError, avatarField, logoField, attachmentType, items, total, loading, editable, paginated, canEditItem, canDeleteItem, statusOptions, statusFilterOptions, statusLoadingId, onStatusChange, displayValue, onEdit, onDelete }: Props) {
   const [selectedKey, setSelectedKey] = useState('')
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -96,7 +99,15 @@ export default function RecordWorkspace({ title, description, fields, columns, a
           <div className="mt-6"><span className="rounded-full bg-[#243d9a] px-4 py-2 text-xs font-semibold text-white">Tổng quan</span></div>
           <div className="mt-7"><div className="flex items-center justify-between border-b border-[#edf1f7] pb-3"><h3 className="text-sm font-semibold">Thông tin {title.toLowerCase()}</h3><span className="text-xs text-[#a2afc1]">Dữ liệu workspace</span></div><div className="grid gap-x-8 sm:grid-cols-2">{fields.map(field => {
             const canChangeStatus = field.key === 'status' && editable && statusOptions?.length && onStatusChange
-            return <div key={field.key} className="border-b border-[#f0f3f8] py-4"><p className="text-xs text-[#91a0b5]">{field.label}</p>{canChangeStatus ? <Select aria-label={`Trạng thái ${selectedName}`} value={String(selected.status ?? '')} disabled={statusLoadingId === selected.id} onValueChange={value => onStatusChange(selected, value)} options={statusOptions} className="mt-1.5 h-9 max-w-56" /> : <p className="mt-1.5 break-words text-sm font-medium text-[#354760]">{linkedValue(field.key, selected[field.key], displayValue)}</p>}</div>
+            const company = field.key === 'companyId' ? companies?.find(item => item.id === String(selected.companyId ?? '')) : undefined
+            const companyValue = field.key === 'companyId' && selected.companyId
+              ? company
+                ? <span className="inline-flex items-center gap-2"><CompanyLogo website={company.website} sizeClass="size-7" /><span>{company.name}</span></span>
+                : companiesLoading ? 'Đang tải thông tin công ty...'
+                  : companiesError ? 'Không thể tải thông tin công ty.'
+                    : 'Công ty không còn trong workspace'
+              : '—'
+            return <div key={field.key} className="border-b border-[#f0f3f8] py-4"><p className="text-xs text-[#91a0b5]">{field.label}</p>{canChangeStatus ? <Select aria-label={`Trạng thái ${selectedName}`} value={String(selected.status ?? '')} disabled={statusLoadingId === selected.id} onValueChange={value => onStatusChange(selected, value)} options={statusOptions} className="mt-1.5 h-9 max-w-56" /> : <p className="mt-1.5 break-words text-sm font-medium text-[#354760]">{field.key === 'companyId' ? companyValue : linkedValue(field.key, selected[field.key], displayValue)}</p>}</div>
           })}</div>{attachmentType && <FileAttachments entityType={attachmentType} entityId={selected.id} readOnly />}</div>
         </> : <div className="grid min-h-[350px] place-items-center text-center"><div><span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#f0f5ff] text-[#8195be]"><ClipboardList className="size-6" /></span><h2 className="mt-4 font-semibold text-[#334766]">{loading ? 'Đang tải dữ liệu' : 'Chưa có thông tin để hiển thị'}</h2><p className="mt-2 text-sm text-[#98a7bb]">{query ? 'Thử từ khóa khác trong trang này.' : description}</p></div></div>}
       </section>

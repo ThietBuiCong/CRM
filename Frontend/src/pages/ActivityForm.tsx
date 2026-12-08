@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import CompanyLogo from '@/components/CompanyLogo'
 import FileAttachments from '@/components/FileAttachments'
-import { listOpportunities, listWorkspaceMembers, saveActivity, uploadFileAttachment } from '@/services/crm'
-import type { OpportunityOption, RecordItem, WorkspaceMemberOption } from '@/types/crm'
+import { listCompanies, listOpportunities, listWorkspaceMembers, saveActivity, uploadFileAttachment } from '@/services/crm'
+import type { CompanyOption, OpportunityOption, RecordItem, WorkspaceMemberOption } from '@/types/crm'
 
 function stringValue(value: RecordItem[string] | undefined) {
   return typeof value === 'string' ? value : ''
@@ -30,6 +31,10 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
   workspaceId: string; kind: 'tasks' | 'calendar'; item: RecordItem | null; onSaved: () => void; onCancel: () => void
 }) {
   const [opportunities, setOpportunities] = useState<OpportunityOption[]>([])
+  const [companyRevision, setCompanyRevision] = useState(0)
+  const [companyResult, setCompanyResult] = useState<{ workspaceId: string; revision: number; companies: CompanyOption[]; error: string } | null>(null)
+  const currentCompanyResult = companyResult?.workspaceId === workspaceId && companyResult.revision === companyRevision ? companyResult : null
+  const companies = currentCompanyResult?.companies ?? []
   const [membersRevision, setMembersRevision] = useState(0)
   const [membersResult, setMembersResult] = useState<{ workspaceId: string; revision: number; members: WorkspaceMemberOption[]; error: string } | null>(null)
   const currentMembers = membersResult?.workspaceId === workspaceId && membersResult.revision === membersRevision ? membersResult : null
@@ -38,6 +43,7 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
   const [title, setTitle] = useState(() => stringValue(item?.title))
   const [description, setDescription] = useState(() => stringValue(item?.description))
   const [opportunityId, setOpportunityId] = useState(() => stringValue(item?.opportunityId))
+  const [companyId, setCompanyId] = useState(() => stringValue(item?.companyId))
   const [type, setType] = useState(() => stringValue(item?.eventType) || 'offline')
   const [location, setLocation] = useState(() => stringValue(item?.location))
   const [meetingUrl, setMeetingUrl] = useState(() => stringValue(item?.meetingUrl))
@@ -64,6 +70,17 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
       .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Không thể tải cơ hội.') })
     return () => { active = false }
   }, [workspaceId])
+
+  useEffect(() => {
+    if (kind !== 'calendar') return
+    let active = true
+    listCompanies(workspaceId)
+      .then(data => { if (active) setCompanyResult({ workspaceId, revision: companyRevision, companies: data, error: '' }) })
+      .catch(e => {
+        if (active) setCompanyResult({ workspaceId, revision: companyRevision, companies: [], error: e instanceof Error ? e.message : 'Không thể tải danh sách công ty.' })
+      })
+    return () => { active = false }
+  }, [kind, workspaceId, companyRevision])
 
   useEffect(() => {
     let active = true
@@ -101,6 +118,7 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
     if (saving) return
     if (!title.trim()) { setError('Vui lòng nhập tiêu đề.'); return }
     if (kind === 'calendar' && (!start || !end || new Date(end) <= new Date(start))) { setError('Thời gian kết thúc phải sau thời gian bắt đầu.'); return }
+    if (kind === 'calendar' && (!currentCompanyResult || currentCompanyResult.error)) { setError('Vui lòng tải danh sách công ty trước khi lưu.'); return }
     if (kind === 'tasks' && start && end && new Date(end) < new Date(start)) { setError('Hạn hoàn thành không được trước thời gian bắt đầu.'); return }
     if (kind === 'tasks' && (!currentMembers || currentMembers.error)) { setError('Vui lòng tải danh sách thành viên trước khi lưu.'); return }
     if (kind === 'tasks' && unavailableAssignees.length) { setError('Vui lòng bỏ chọn những người không còn trong workspace trước khi lưu.'); return }
@@ -109,7 +127,7 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
     setError('')
     const body = kind === 'calendar'
       ? {
-          workspaceId, companyId: item?.companyId ?? null, title: title.trim(), description: description.trim() || null,
+          workspaceId, companyId: companyId || null, title: title.trim(), description: description.trim() || null,
           opportunityId: opportunityId || null, eventType: type, location: location.trim() || null,
           meetingUrl: meetingUrl.trim() || null, startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(),
           attendeeUserIds, externalAttendeeEmails,
@@ -153,6 +171,7 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
       <div className="space-y-2"><Label htmlFor="activity-end">{kind === 'calendar' ? 'Kết thúc *' : 'Hạn hoàn thành'}</Label><Input id="activity-end" type="datetime-local" required={kind === 'calendar'} value={end} onChange={event => setEnd(event.target.value)} /></div>
       {kind === 'calendar' ? <>
         <div className="space-y-2"><Label htmlFor="activity-type">Hình thức</Label><Select id="activity-type" value={type} onValueChange={setType} options={[{ value: 'offline', label: 'Trực tiếp' }, { value: 'online', label: 'Trực tuyến' }, { value: 'phone', label: 'Điện thoại' }]} /></div>
+        <div className="space-y-2"><Label htmlFor="activity-company">Công ty liên quan</Label><Select id="activity-company" value={companyId} onValueChange={setCompanyId} disabled={!currentCompanyResult || !!currentCompanyResult.error} options={[{ value: '', label: currentCompanyResult ? 'Không chọn công ty' : 'Đang tải công ty...' }, ...(companyId && !companies.some(company => company.id === companyId) ? [{ value: companyId, label: 'Công ty không còn trong danh sách', disabled: true }] : []), ...companies.map(company => ({ value: company.id, label: company.name, icon: <CompanyLogo website={company.website} sizeClass="size-7" /> }))]} />{currentCompanyResult?.error && <p role="alert" className="text-sm text-red-700">{currentCompanyResult.error} <button type="button" className="underline" onClick={() => setCompanyRevision(revision => revision + 1)}>Thử lại</button></p>}</div>
         <div className="space-y-2"><Label htmlFor="activity-location">Địa điểm</Label><Input id="activity-location" value={location} onChange={event => setLocation(event.target.value)} /></div>
         <div className="space-y-2"><Label htmlFor="activity-url">Liên kết cuộc họp</Label><Input id="activity-url" type="url" value={meetingUrl} onChange={event => setMeetingUrl(event.target.value)} /></div>
         <div className="space-y-2 sm:col-span-2">
@@ -189,7 +208,7 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
         </div>}
         {unavailableAssignees.length > 0 && <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <p>Những người sau không còn trong workspace. Hãy bỏ chọn họ trước khi lưu:</p>
-          {unavailableAssignees.map(id => <label key={id} className="flex items-center gap-2 break-all"><input type="checkbox" checked onChange={() => setAssigneeUserIds(current => current.filter(value => value !== id))} /> Thành viên cũ: {id}</label>)}
+          {unavailableAssignees.map(id => <label key={id} className="flex items-center gap-2"><input type="checkbox" checked onChange={() => setAssigneeUserIds(current => current.filter(value => value !== id))} /> Thành viên không còn trong workspace</label>)}
         </div>}
         <p className="text-xs text-[#8491a5]">{kind === 'tasks' ? 'Có thể chọn nhiều người hoặc để trống. Các thành viên cùng chia sẻ trạng thái công việc.' : 'Thành viên được chọn sẽ nhận lời mời trong hòm thư của ứng dụng.'}</p>
       </fieldset>
@@ -197,7 +216,7 @@ function ActivityForm({ workspaceId, kind, item, onSaved, onCancel }: {
       <FileAttachments entityType={kind === 'tasks' ? 'task' : 'calendar_event'} entityId={savedEntityId ?? item?.id ?? null} pendingFiles={pendingFiles} onPendingFilesChange={setPendingFiles} reloadKey={attachmentReload} disabled={saving} />
     </div>
     <ActionNotice error={error} onDismiss={() => setError('')} />
-    <div className="mt-5 flex gap-2"><Button disabled={saving || (kind === 'tasks' && (membersLoading || !!currentMembers?.error || unavailableAssignees.length > 0))} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang lưu...' : 'Lưu'}</Button><Button type="button" variant="outline" onClick={onCancel}>Hủy</Button></div>
+    <div className="mt-5 flex gap-2"><Button disabled={saving || (kind === 'tasks' && (membersLoading || !!currentMembers?.error || unavailableAssignees.length > 0)) || (kind === 'calendar' && (!currentCompanyResult || !!currentCompanyResult.error))} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang lưu...' : 'Lưu'}</Button><Button type="button" variant="outline" onClick={onCancel}>Hủy</Button></div>
   </form>
 }
 

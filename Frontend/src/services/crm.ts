@@ -1,4 +1,4 @@
-import type { CalendarInvitation, IncomingInvitation, Invitation, OpportunityOption, Option, PipelineOpportunity, RecordItem, Statistics, Workspace, WorkspaceMemberOption, WorkspaceReport } from '@/types/crm'
+import type { CalendarInvitation, CompanyOption, IncomingInvitation, Invitation, OpportunityOption, Option, PipelineOpportunity, RecordItem, Statistics, Workspace, WorkspaceMemberOption, WorkspaceReport } from '@/types/crm'
 import { api } from './api'
 
 const endpoints: Record<string, { path: string; paginated?: boolean; queryOnItem?: boolean }> = {
@@ -106,8 +106,8 @@ export async function listOpportunityContacts(workspaceId: string) {
   } while (received < total)
   return [...contacts.values()]
 }
-export function listOpportunityCompanies(workspaceId: string) {
-  return api<Option[]>(`/companies?workspaceId=${encodeURIComponent(workspaceId)}`)
+export function listCompanies(workspaceId: string) {
+  return api<CompanyOption[]>(`/companies?workspaceId=${encodeURIComponent(workspaceId)}`)
 }
 export function listStages<T extends Option | RecordItem>(pipelineId: string) {
   return api<T[]>(`/pipelines/${pipelineId}/stages`)

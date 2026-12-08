@@ -121,7 +121,7 @@ function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineB
             <div><p className="text-[11px] font-bold tracking-[.14em] text-[#8794aa]">DÒNG CHẢY BÁN HÀNG</p><p className="mt-1 text-xs text-[#9aa6b8]">Chọn một nút để xem và cập nhật cơ hội</p></div>
             <span className="hidden items-center gap-1.5 text-xs text-[#8a97aa] md:flex"><MoveRight className="size-4" /> Tiến triển qua từng giai đoạn</span>
           </div>
-          <div className="-mx-5 overflow-x-auto px-5 pb-2 sm:-mx-7 sm:px-7">
+          <div className="-mx-5 overflow-x-auto px-5 pb-5 sm:-mx-7 sm:px-7 pt-5">
             <ol className="flex min-w-max items-center">
               {stages.map((stage, index) => {
                 const stageOpportunities = opportunities.filter(item => item.stageId === stage.id)
@@ -161,7 +161,7 @@ function PipelineBoard({ workspaceId, pipelines, revision, editable }: PipelineB
               <span className="text-right"><span className="flex items-center justify-end gap-1 text-[10px] uppercase tracking-wide text-[#9aa6b8]"><CircleDollarSign className="size-3" /> Tổng giá trị</span><span className="mt-1 block text-sm font-semibold text-[#253452]">{currency.format(activeTotal)} đ</span></span>
             </div>
           </div>
-          {activeOpportunities.length ? <div className="mt-5 grid gap-3 lg:grid-cols-2">
+          {activeOpportunities.length ? <div className="">
             {activeOpportunities.map(item => <Card key={item.id} className="rounded-xl border-[#e8edf5] bg-white py-0 ring-0 transition-colors hover:border-[#cbd7f2]">
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">

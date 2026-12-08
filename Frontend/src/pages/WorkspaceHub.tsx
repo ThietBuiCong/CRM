@@ -185,7 +185,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
             <Badge variant="outline" className="gap-1.5 rounded-full border-[#dce5f5] bg-[#f7f9ff] px-2.5 py-1.5 text-[#243d9a]"><CreditCard className="size-3.5" />{billingAccount?.planName ?? (billingError ? 'Lỗi gói' : 'Đang tải gói')}</Badge>
           </Link>
           {session && <Link to="/profile" aria-label="Hồ sơ và bảo mật" title="Hồ sơ và bảo mật" className="flex items-center gap-2 rounded-lg p-1 hover:bg-[#f4f6fb]"><UserAvatar fullName={session.user.fullName} avatarUrl={session.user.avatarUrl} /><span className="hidden max-w-36 truncate text-sm font-medium text-[#52627c] md:inline">{session.user.fullName}</span></Link>}
-          <Button type="button" variant="ghost" size="icon" aria-label="Đăng xuất" title="Đăng xuất" onClick={onLogout} className="text-[#718096]"><LogOut /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Đăng xuất" title="Đăng xuất" onClick={onLogout} className="text-[#ff0000] hover:text-[#ff0000] hover:bg-[#ff0000]/5"><LogOut /></Button>
         </div>
       </div>
     </header>

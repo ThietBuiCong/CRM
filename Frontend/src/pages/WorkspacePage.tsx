@@ -103,7 +103,7 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
           {sidebarExpanded ? <PanelLeftClose className="size-[18px] shrink-0" /> : <PanelLeftOpen className="size-[18px] shrink-0" />}
           {sidebarExpanded && <span className="whitespace-nowrap">Thu gọn</span>}
         </button></SidebarTooltip>
-        <SidebarTooltip label="Đăng xuất" expanded={sidebarExpanded}><Button variant="ghost" aria-label="Đăng xuất" onClick={onLogout} className={`h-10 text-white/75 hover:bg-white/10 hover:text-white ${sidebarExpanded ? 'w-full justify-start gap-3 px-3' : 'w-10 self-center p-0'}`}><LogOut className="size-[18px]" />{sidebarExpanded && <span>Đăng xuất</span>}</Button></SidebarTooltip>
+        {/* <SidebarTooltip label="Đăng xuất" expanded={sidebarExpanded}><Button variant="ghost" aria-label="Đăng xuất" onClick={onLogout} className={`h-10 text-white/75 hover:bg-white/10 hover:text-white ${sidebarExpanded ? 'w-full justify-start gap-3 px-3' : 'w-10 self-center p-0'}`}><LogOut className="size-[18px]" />{sidebarExpanded && <span>Đăng xuất</span>}</Button></SidebarTooltip> */}
       </div>
     </aside>
     </Tooltip.Provider>
@@ -127,6 +127,9 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
             <Link to="/dashboard/profile" role="menuitem" onClick={() => setProfileMenuOpen(false)} className="flex items-center gap-2 px-4 py-3 text-sm text-[#42536e] hover:bg-[#f4f6fb]">
               <UserRound className="size-4" /> Hồ sơ và bảo mật
             </Link>
+            <button type="button" role="menuitem" onClick={onLogout} className="flex w-full items-center gap-2 px-4 py-3 text-sm text-[#ff0505] hover:bg-[#f4f6fb]">
+              <LogOut className="size-4" /> Đăng xuất
+            </button>
           </div>}
         </div>
         <Button variant="ghost" size="icon" aria-label="Đăng xuất" onClick={onLogout} className="text-[#718096] lg:hidden"><LogOut className="size-4" /></Button>

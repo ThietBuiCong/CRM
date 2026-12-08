@@ -40,6 +40,7 @@ export interface WorkspaceReport {
   members: { userId: string; fullName: string; assigned: number; completed: number; overdue: number }[]
 }
 export interface Option { id: string; name: string }
+export interface CompanyOption extends Option { website: string | null }
 export interface PipelineStage extends Option {
   pipelineId: string
   position: number

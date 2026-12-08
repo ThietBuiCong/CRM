@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import CompanyLogo from '@/components/CompanyLogo'
 import FileAttachments from '@/components/FileAttachments'
-import { listOpportunityCompanies, listOpportunityContacts, listPipelines, listStages, saveRecord, uploadFileAttachment } from '@/services/crm'
-import type { Option, RecordItem } from '@/types/crm'
+import { listCompanies, listOpportunityContacts, listPipelines, listStages, saveRecord, uploadFileAttachment } from '@/services/crm'
+import type { CompanyOption, Option, RecordItem } from '@/types/crm'
 
 
 function OpportunityForm({ workspaceId, item, onSaved, onCancel }: {
@@ -19,7 +20,7 @@ function OpportunityForm({ workspaceId, item, onSaved, onCancel }: {
     workspaceId: string
     revision: number
     contacts: Awaited<ReturnType<typeof listOpportunityContacts>>
-    companies: Option[]
+    companies: CompanyOption[]
     error: string
   } | null>(null)
   const currentReferences = referenceResult?.workspaceId === workspaceId && referenceResult.revision === referencesRevision ? referenceResult : null
@@ -50,7 +51,7 @@ function OpportunityForm({ workspaceId, item, onSaved, onCancel }: {
   }, [workspaceId])
   useEffect(() => {
     let active = true
-    Promise.all([listOpportunityContacts(workspaceId), listOpportunityCompanies(workspaceId)])
+    Promise.all([listOpportunityContacts(workspaceId), listCompanies(workspaceId)])
       .then(([nextContacts, nextCompanies]) => {
         if (active) setReferenceResult({ workspaceId, revision: referencesRevision, contacts: nextContacts, companies: nextCompanies, error: '' })
       })
@@ -98,7 +99,7 @@ function OpportunityForm({ workspaceId, item, onSaved, onCancel }: {
     <div className="space-y-2"><Label htmlFor="op-pipeline">Quy trình *</Label><Select id="op-pipeline" required value={pipelineId} onValueChange={value => { setPipelineId(value); setStageId(''); setStages([]) }} options={[{ value: '', label: 'Chọn quy trình' }, ...pipelines.map(p => ({ value: p.id, label: p.name }))]} /></div>
     <div className="space-y-2"><Label htmlFor="op-stage">Giai đoạn *</Label><Select id="op-stage" required value={stageId} onValueChange={setStageId} options={[{ value: '', label: 'Chọn giai đoạn' }, ...stages.map(s => ({ value: s.id, label: s.name }))]} /></div>
     <div className="space-y-2"><Label htmlFor="op-contact">Khách hàng</Label><Select id="op-contact" value={contactId} onValueChange={setContactId} disabled={referencesLoading || !!referencesError} options={[{ value: '', label: referencesLoading ? 'Đang tải khách hàng...' : 'Không chọn' }, ...(contactId && !contacts.some(contact => contact.id === contactId) ? [{ value: contactId, label: referencesLoading ? 'Đang tải khách hàng...' : 'Khách hàng không còn trong danh sách', disabled: true }] : []), ...contacts.map(contact => ({ value: contact.id, label: contact.email ? `${contact.fullName} · ${contact.email}` : contact.fullName }))]} /></div>
-    <div className="space-y-2"><Label htmlFor="op-company">Công ty</Label><Select id="op-company" value={companyId} onValueChange={setCompanyId} disabled={referencesLoading || !!referencesError} options={[{ value: '', label: referencesLoading ? 'Đang tải công ty...' : 'Không chọn' }, ...(companyId && !companies.some(company => company.id === companyId) ? [{ value: companyId, label: referencesLoading ? 'Đang tải công ty...' : 'Công ty không còn trong danh sách', disabled: true }] : []), ...companies.map(company => ({ value: company.id, label: company.name }))]} /></div>
+    <div className="space-y-2"><Label htmlFor="op-company">Công ty</Label><Select id="op-company" value={companyId} onValueChange={setCompanyId} disabled={referencesLoading || !!referencesError} options={[{ value: '', label: referencesLoading ? 'Đang tải công ty...' : 'Không chọn' }, ...(companyId && !companies.some(company => company.id === companyId) ? [{ value: companyId, label: 'Công ty không còn trong danh sách', disabled: true }] : []), ...companies.map(company => ({ value: company.id, label: company.name, icon: <CompanyLogo website={company.website} sizeClass="size-7" /> }))]} /></div>
     <div className="space-y-2"><Label htmlFor="op-status">Trạng thái</Label><Select id="op-status" value={status} onValueChange={setStatus} options={[{ value: 'open', label: 'Đang mở' }, { value: 'won', label: 'Thành công' }, { value: 'lost', label: 'Không thành công' }]} /></div>
     <div className="space-y-2"><Label htmlFor="op-value">Giá trị dự kiến *</Label><Input id="op-value" type="number" required min="0" step="any" value={value} onChange={e => setValue(e.target.value)} /></div>
     <div className="space-y-2"><Label htmlFor="op-probability">Xác suất (%) *</Label><Input id="op-probability" type="number" required min="0" max="100" step="1" value={probability} onChange={e => setProbability(e.target.value)} /></div>
