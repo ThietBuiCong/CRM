@@ -45,7 +45,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
   async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (loading) return
-    if (newPassword.length < 12) { setError('Mật khẩu mới cần ít nhất 12 ký tự.'); return }
+    if (newPassword.length < 12) { setError('Mật khẩu mới cần Ít nhất 8 ký tự.'); return }
     if (newPassword !== confirmPassword) { setError('Mật khẩu xác nhận không khớp.'); return }
 
     setError(''); setMessage('')
@@ -72,8 +72,8 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
 
   return (
     <main className="min-h-screen bg-[#f7f8fc] text-slate-900">
-      <div className="mx-auto grid min-h-screen max-w-[1600px] lg:grid-cols-2">
-        <aside className="relative hidden overflow-hidden bg-[#101c43] px-12 py-10 text-white lg:flex lg:flex-col xl:px-20">
+      <div className="mx-auto grid min-h-screen lg:grid-cols-2">
+        <aside className="w-full hidden overflow-hidden bg-[#101c43] px-12 py-10 text-white lg:flex lg:flex-col xl:px-20">
           <div aria-hidden="true" className="pointer-events-none absolute -right-36 -top-32 h-[540px] w-[540px] rounded-full border border-white/10" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-16 h-[420px] w-[420px] rounded-full border border-white/10" />
           <div className="relative flex items-center gap-3 text-xl font-bold tracking-tight">
@@ -117,7 +117,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
                 <div className="mb-6 flex size-12 items-center justify-center rounded-2xl bg-blue-50 text-[#243d9a]">
                   <LockKeyhole className="size-6" aria-hidden="true" />
                 </div>
-                <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-[#5268b0] uppercase">{isResetting ? 'Khôi phục tài khoản' : 'Chào mừng trở lại'}</p>
+                {/* <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-[#5268b0] uppercase">{isResetting ? 'Khôi phục tài khoản' : 'Chào mừng trở lại'}</p> */}
                 <h2 className="text-3xl font-semibold tracking-tight">{isResetting ? 'Quên mật khẩu' : 'Đăng nhập'}</h2>
                 <p className="mt-3 text-sm leading-6 text-slate-500">
                   {isResetting
@@ -171,7 +171,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
                 <p className="mt-3 text-center text-sm"><Link to="/" className="text-slate-500 hover:underline">Về trang chủ</Link></p>
               </div>
           </div>
-          <p className="text-center text-xs text-slate-400">CloudCRM · Không gian làm việc của bạn</p>
+          <p className="text-center text-xs text-slate-400"> &copy; {new Date().getFullYear()} CloudCRM · Không gian làm việc của bạn</p>
         </section>
       </div>
     </main>

@@ -108,9 +108,9 @@ function WorkspacePage({ session, onLogout, onProfileUpdated }: { session: AuthS
     </aside>
     </Tooltip.Provider>
     <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-[#e1e8f2] bg-white px-4 py-3 sm:px-7">
-      <Link to="/workspaces" className="mr-1 flex items-center gap-2 text-lg font-bold tracking-tight text-[#101c43]"><BrandMark /><span>CloudCRM<span className="text-[#5268b0]">.</span></span></Link>
+      {/* <Link to="/workspaces" className="mr-1 flex items-center gap-2 text-lg font-bold tracking-tight text-[#101c43]"><BrandMark /><span>CloudCRM<span className="text-[#5268b0]">.</span></span></Link>
       <label className="sr-only" htmlFor="workspace-select">Chọn workspace</label><Select id="workspace-select" value={workspaceId} onValueChange={value => { setWorkspaceId(value); setSearchParams({ workspaceId: value }) }} options={workspaces.length === 0 ? [{ value: '', label: 'Đang tải workspace' }] : workspaces.map(w => ({ value: w.id, label: w.name }))} className="h-9 w-auto max-w-48 rounded-full text-xs font-medium text-[#243d9a]" />
-      <span className="hidden text-sm text-[#9aa8bb] md:inline">/</span><span className="hidden text-sm text-[#718096] md:inline">{currentPage}</span>
+      <span className="hidden text-sm text-[#9aa8bb] md:inline">/</span><span className="hidden text-sm text-[#718096] md:inline">{currentPage}</span> */}
       <div className="ml-auto flex items-center gap-2">
         <InvitationInbox onAccepted={() => void loadWorkspaces()} />
         <Link to="/billing" aria-label={`Loại tài khoản hiện tại: ${billingAccount?.planName ?? 'đang tải'}`} title={billingError || 'Xem gói dịch vụ'} className="inline-flex items-center gap-1.5 rounded-full border border-[#dce5f5] bg-[#f7f9ff] px-2.5 py-1.5 text-xs font-medium text-[#243d9a] hover:bg-[#eef3ff]">

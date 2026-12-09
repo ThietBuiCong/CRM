@@ -276,7 +276,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
             </form>
           </CardContent>
         </Card>
-        <p className="mt-4 flex items-start gap-2 px-1 text-xs leading-5 text-[#8a97aa]"><UsersRound className="mt-0.5 size-3.5 shrink-0" /> Bạn có thể mời đồng đội vào từng workspace sau khi tạo.</p>
+        {/* <p className="mt-4 flex items-start gap-2 px-1 text-xs leading-5 text-[#8a97aa]"><UsersRound className="mt-0.5 size-3.5 shrink-0" /> Bạn có thể mời đồng đội vào từng workspace sau khi tạo.</p> */}
       </aside>
     </div>
   </main>

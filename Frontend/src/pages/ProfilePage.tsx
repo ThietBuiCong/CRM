@@ -97,7 +97,7 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
   async function submitPasswordChange(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
-    if (newPassword.length < 12) { setError('Mật khẩu mới cần ít nhất 12 ký tự.'); return }
+    if (newPassword.length < 12) { setError('Mật khẩu mới cần Ít nhất 8 ký tự.'); return }
     if (newPassword !== confirmPassword) { setError('Mật khẩu xác nhận không khớp.'); return }
     setSaving(true); setError(''); setMessage('')
     try {
