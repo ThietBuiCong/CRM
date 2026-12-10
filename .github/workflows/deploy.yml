@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - 'CRM.Api/**'                     # Chỉ chạy khi có thay đổi trong thư mục Backend
+      - 'Backend/**'                   # Đã sửa thành Backend (viết hoa chữ B)
       - '.github/workflows/deploy.yml'
 
 jobs:
@@ -17,12 +17,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build lại Docker Image và khởi động lại Container
-        working-directory: ./CRM.Api
+        working-directory: ./Backend     # Đã sửa thành ./Backend
         run: |
-          # Nếu bạn đang dùng docker-compose:
+          # Nếu bạn dùng docker-compose:
           docker compose up -d --build
-
-          # (Nếu bạn dùng lệnh docker run lẻ thì xóa dấu # ở 4 dòng dưới và xóa dòng docker compose ở trên):
+          
+          # (Nếu bạn dùng lệnh docker run lẻ thì bỏ dấu # ở 4 dòng dưới và xóa dòng docker compose ở trên):
           # docker stop crm-backend || true
           # docker rm crm-backend || true
           # docker build -t crm-backend .
