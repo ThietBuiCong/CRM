@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build lại Docker Image và khởi động lại Container
-        working-directory: ./Backend/CRM.Api
+        working-directory: ./Backend
         run: |
           docker stop crm-backend || true
           docker rm crm-backend || true
