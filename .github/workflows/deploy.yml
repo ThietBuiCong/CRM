@@ -1,0 +1,32 @@
+name: Auto Deploy Backend to EC2
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'CRM.Api/**'                     # Chỉ chạy khi có thay đổi trong thư mục Backend
+      - '.github/workflows/deploy.yml'
+
+jobs:
+  deploy-backend:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code mới nhất
+        uses: actions/checkout@v4
+
+      - name: Build lại Docker Image và khởi động lại Container
+        working-directory: ./CRM.Api
+        run: |
+          # Nếu bạn đang dùng docker-compose:
+          docker compose up -d --build
+
+          # (Nếu bạn dùng lệnh docker run lẻ thì xóa dấu # ở 4 dòng dưới và xóa dòng docker compose ở trên):
+          # docker stop crm-backend || true
+          # docker rm crm-backend || true
+          # docker build -t crm-backend .
+          # docker run -d --name crm-backend -p 5000:8080 --env-file /home/ubuntu/.env crm-backend
+
+      - name: Dọn dẹp image cũ tránh đầy ổ cứng
+        run: docker image prune -f
