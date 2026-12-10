@@ -17,16 +17,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build lại Docker Image và khởi động lại Container
-        working-directory: ./Backend     # Đã sửa thành ./Backend
+        working-directory: ./Backend
         run: |
-          # Nếu bạn dùng docker-compose:
-          docker compose up -d --build
-          
-          # (Nếu bạn dùng lệnh docker run lẻ thì bỏ dấu # ở 4 dòng dưới và xóa dòng docker compose ở trên):
-          # docker stop crm-backend || true
-          # docker rm crm-backend || true
-          # docker build -t crm-backend .
-          # docker run -d --name crm-backend -p 5000:8080 --env-file /home/ubuntu/.env crm-backend
+          docker stop crm-backend || true
+          docker rm crm-backend || true
+          docker build -t crm-backend .
+          docker run -d --name crm-backend --restart always -p 5000:8080 --env-file /home/ubuntu/.env crm-backend
 
       - name: Dọn dẹp image cũ tránh đầy ổ cứng
         run: docker image prune -f
