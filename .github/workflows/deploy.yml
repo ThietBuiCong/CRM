@@ -22,7 +22,7 @@ jobs:
           docker stop crm-backend || true
           docker rm crm-backend || true
           docker build -t crm-backend .
-          docker run -d --name crm-backend --restart always -p 8080:8080 --env-file /home/ubuntu/.env crm-backend
+          docker run -d --name crm-backend --restart always -p 8080:8080 crm-backend
 
       - name: Dọn dẹp image cũ tránh đầy ổ cứng
         run: docker image prune -f

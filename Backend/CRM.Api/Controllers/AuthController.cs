@@ -29,9 +29,9 @@ public sealed class AuthController(
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password)
             || string.IsNullOrWhiteSpace(request.FullName) || request.Email.Length > 255
-            || request.Password.Length is < 12 or > 1024 || request.FullName.Trim().Length > 150
+            || request.Password.Length is < 8 or > 1024 || request.FullName.Trim().Length > 150
             || !IsValidEmail(request.Email))
-            return BadRequest(new { message = "A valid email, full name up to 150 characters and password of 12 to 1024 characters are required." });
+            return BadRequest(new { message = "A valid email, full name up to 150 characters and password of 8 to 1024 characters are required." });
         var email = request.Email.Trim().ToLowerInvariant();
         if (!tokens.IsConfigured)
             return StatusCode(503, new { message = "Authentication signing key is not configured." });
