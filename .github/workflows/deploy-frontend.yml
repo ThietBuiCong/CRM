@@ -1,0 +1,53 @@
+name: Auto Deploy Frontend to EC2
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Frontend/**'
+      - '.github/workflows/deploy-frontend.yml'
+
+  workflow_dispatch:
+
+jobs:
+  deploy-frontend:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./Frontend
+        run: npm ci
+
+      - name: Build Frontend
+        working-directory: ./Frontend
+        run: npm run build
+
+      - name: Verify build
+        working-directory: ./Frontend
+        run: |
+          if [ ! -f dist/index.html ]; then
+            echo "Frontend build failed!"
+            exit 1
+          fi
+
+      - name: Deploy to Nginx
+        run: |
+          sudo rsync -av --delete \
+            ./Frontend/dist/ \
+            /var/www/html/
+
+      - name: Verify Nginx
+        run: |
+          sudo nginx -t
+          sudo systemctl reload nginx
