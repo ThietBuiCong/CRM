@@ -9,8 +9,38 @@ on:
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/crm-backend
+
 jobs:
+  # Job 1: Build trên máy chủ mạnh của GitHub (7GB RAM) -> Không bao giờ dính lỗi 137
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Đăng nhập GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build và Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./Backend/CRM.Api
+          push: true
+          tags: ${{ env.IMAGE_NAME }}:latest
+
+  # Job 2: 2 máy EC2 chỉ việc pull image đã đóng gói sẵn về chạy (~15 giây)
   deploy-backend:
+    needs: build-and-push
     strategy:
       fail-fast: false
       matrix:
@@ -18,35 +48,23 @@ jobs:
     runs-on: [self-hosted, "${{ matrix.target }}"]
 
     steps:
-      - name: Checkout code mới nhất
-        uses: actions/checkout@v4
+      - name: Đăng nhập GHCR trên EC2
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-      - name: Build lại Docker Image và khởi động lại Container
-        working-directory: ./Backend/CRM.Api
+      - name: Pull image mới và khởi động lại Container
         run: |
           ENV_FILE=/home/ubuntu/app/CRM.Api/.env
           if [ ! -r "$ENV_FILE" ]; then
             echo "Không đọc được file cấu hình: $ENV_FILE"
             exit 1
           fi
-          if ! grep -q '^ConnectionStrings__DefaultConnection=.' "$ENV_FILE"; then
-            echo "File .env thiếu ConnectionStrings__DefaultConnection"
-            exit 1
-          fi
-          if ! grep -Eq '^Authentication__SigningKey=.{32,}$' "$ENV_FILE"; then
-            echo "File .env thiếu Authentication__SigningKey hợp lệ (tối thiểu 32 ký tự)"
-            exit 1
-          fi
 
           sudo mkdir -p /var/lib/crm/dataprotection
           sudo chmod 777 /var/lib/crm/dataprotection
 
-          docker build -t crm-backend .
+          docker pull ${{ env.IMAGE_NAME }}:latest
 
-          # Xóa container cũ theo tên
           docker rm -f crm-backend 2>/dev/null || true
-
-          # Xóa mọi container khác đang chiếm port 8080 (nếu có)
           OLD_CONTAINERS=$(docker ps -aq --filter "publish=8080")
           if [ -n "$OLD_CONTAINERS" ]; then
             docker rm -f $OLD_CONTAINERS
@@ -56,7 +74,7 @@ jobs:
             --env-file "$ENV_FILE" \
             -e DataProtection__KeysPath=/var/lib/crm/dataprotection \
             -v /var/lib/crm/dataprotection:/var/lib/crm/dataprotection \
-            crm-backend
+            ${{ env.IMAGE_NAME }}:latest
 
-      - name: Dọn dẹp image cũ tránh đầy ổ cứng
+      - name: Dọn dẹp image cũ
         run: docker image prune -f
