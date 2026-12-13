@@ -43,9 +43,11 @@ jobs:
 
       - name: Deploy to Nginx
         run: |
-          sudo rsync -av --delete \
-            ./Frontend/dist/ \
-            /var/www/fe/
+          sudo mkdir -p /var/www/fe/dist
+          sudo rsync -av --delete ./Frontend/dist/ /var/www/fe/dist/
+          sudo chown -R www-data:www-data /var/www/fe/dist
+          sudo find /var/www/fe/dist -type d -exec chmod 755 {} \;
+          sudo find /var/www/fe/dist -type f -exec chmod 644 {} \;
 
       - name: Verify Nginx
         run: |
