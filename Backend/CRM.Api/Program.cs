@@ -36,6 +36,16 @@ var dataProtection = builder.Services.AddDataProtection().SetApplicationName("CR
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
 if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
     dataProtection.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+else if (!builder.Environment.IsDevelopment())
+    throw new InvalidOperationException(
+        "Configure DataProtection:KeysPath (or DataProtection__KeysPath) to a shared persistent volume.");
+
+var signingKey = builder.Configuration["Authentication:SigningKey"];
+if (!builder.Environment.IsDevelopment()
+    && (string.IsNullOrWhiteSpace(signingKey)
+        || System.Text.Encoding.UTF8.GetByteCount(signingKey) < 32))
+    throw new InvalidOperationException(
+        "Configure Authentication:SigningKey (or Authentication__SigningKey) to at least 32 characters.");
 builder.Services.AddAuthentication("Bearer")
     .AddScheme<AuthenticationSchemeOptions, CrmBearerHandler>("Bearer", _ => { });
 builder.Services.AddAuthorization();
