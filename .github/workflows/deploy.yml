@@ -58,6 +58,14 @@ jobs:
             echo "Không đọc được file cấu hình: $ENV_FILE"
             exit 1
           fi
+          if ! grep -q '^ConnectionStrings__DefaultConnection=.' "$ENV_FILE"; then
+            echo "File .env thiếu ConnectionStrings__DefaultConnection; backend sẽ không kết nối được PostgreSQL."
+            exit 1
+          fi
+          if ! grep -Eq '^Authentication__SigningKey=.{32,}$' "$ENV_FILE"; then
+            echo "File .env thiếu Authentication__SigningKey hợp lệ (tối thiểu 32 ký tự)."
+            exit 1
+          fi
 
           sudo mkdir -p /var/lib/crm/dataprotection
           sudo chmod 777 /var/lib/crm/dataprotection
@@ -75,6 +83,24 @@ jobs:
             -e DataProtection__KeysPath=/var/lib/crm/dataprotection \
             -v /var/lib/crm/dataprotection:/var/lib/crm/dataprotection \
             ${{ env.IMAGE_NAME }}:latest
+
+          READY=0
+          for attempt in $(seq 1 15); do
+            RESPONSE=$(curl -sS --max-time 2 -w $'\n%{http_code}' \
+              http://127.0.0.1:8080/api/health/ready 2>/dev/null || true)
+            HTTP_STATUS="${RESPONSE##*$'\n'}"
+            if [ "$HTTP_STATUS" = "200" ]; then
+              READY=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "Backend chưa healthy; /api/health/ready trả HTTP ${HTTP_STATUS:-không kết nối được}."
+            printf '%s\n' "${RESPONSE%$'\n'*}"
+            docker logs --tail 100 crm-backend
+            exit 1
+          fi
 
       - name: Dọn dẹp image cũ
         run: docker image prune -f

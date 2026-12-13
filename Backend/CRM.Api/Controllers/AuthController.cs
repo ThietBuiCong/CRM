@@ -20,6 +20,9 @@ public sealed class AuthController(
     IWebHostEnvironment environment,
     IDataProtectionProvider protectionProvider) : ControllerBase
 {
+    private const string OtpDataProtectionErrorMessage =
+        "Không giải mã được secret OTP đã lưu. Backend có thể đang dùng Data Protection key ring khác hoặc key ring đã mất. Hãy dùng chung key ring (ApplicationName: CRM.Api) trên mọi backend instance và khôi phục key ring cũ; nếu key đã mất, cần thiết lập lại OTP có kiểm soát.";
+
     private readonly IDataProtector otpProtector = protectionProvider.CreateProtector("CRM.Api.UserOtp.v1");
 
     [AllowAnonymous]
@@ -34,7 +37,10 @@ public sealed class AuthController(
             return BadRequest(new { message = "A valid email, full name up to 150 characters and password of 8 to 1024 characters are required." });
         var email = request.Email.Trim().ToLowerInvariant();
         if (!tokens.IsConfigured)
-            return StatusCode(503, new { message = "Authentication signing key is not configured." });
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                message = "Thiếu Authentication__SigningKey trong file .env của backend instance này. Hãy cấu hình cùng một signing key dài ít nhất 32 ký tự trên mọi instance rồi khởi động lại."
+            });
         if (await db.Users.AnyAsync(x => x.Email.ToLower() == email, cancellationToken))
             return Conflict(new { message = "An account with this email already exists." });
 
@@ -68,7 +74,10 @@ public sealed class AuthController(
             || request.Email.Length > 255 || request.Password.Length > 1024)
             return BadRequest(new { message = "Email and password are required." });
         if (!tokens.IsConfigured)
-            return StatusCode(503, new { message = "Authentication signing key is not configured." });
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                message = "Thiếu Authentication__SigningKey trong file .env của backend instance này. Hãy cấu hình cùng một signing key dài ít nhất 32 ký tự trên mọi instance rồi khởi động lại."
+            });
         var email = request.Email.Trim().ToLowerInvariant();
         var user = await db.Users.SingleOrDefaultAsync(x => x.Email.ToLower() == email, cancellationToken);
         if (user is null || !VerifyPassword(request.Password, user.Password))
@@ -155,7 +164,7 @@ public sealed class AuthController(
         catch (CryptographicException)
         {
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Không thể đọc cấu hình OTP. Vui lòng liên hệ quản trị viên." });
+                new { message = OtpDataProtectionErrorMessage });
         }
         if (!TotpService.TryVerify(secret, request.Code, DateTimeOffset.UtcNow, out var matchedStep)
             || matchedStep <= (user.OtpLastUsedStep ?? -1))
@@ -228,7 +237,7 @@ public sealed class AuthController(
         catch (CryptographicException)
         {
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Không thể đọc cấu hình OTP. Vui lòng liên hệ quản trị viên." });
+                new { message = OtpDataProtectionErrorMessage });
         }
         if (!TotpService.TryVerify(secret, request.Code, DateTimeOffset.UtcNow, out var matchedStep))
             return BadRequest(new { message = "Mã OTP không hợp lệ." });
@@ -314,7 +323,7 @@ public sealed class AuthController(
         catch (CryptographicException)
         {
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Không thể đọc cấu hình OTP. Vui lòng liên hệ quản trị viên." });
+                new { message = OtpDataProtectionErrorMessage });
         }
         if (!TotpService.TryVerify(secret, request.Code, DateTimeOffset.UtcNow, out var matchedStep)
             || matchedStep <= (user.OtpLastUsedStep ?? -1))
@@ -363,7 +372,7 @@ public sealed class AuthController(
         catch (CryptographicException)
         {
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Không thể đọc cấu hình OTP. Vui lòng liên hệ quản trị viên." });
+                new { message = OtpDataProtectionErrorMessage });
         }
         if (!TotpService.TryVerify(secret, request.Code, DateTimeOffset.UtcNow, out var matchedStep)
             || matchedStep <= (user.OtpLastUsedStep ?? -1))

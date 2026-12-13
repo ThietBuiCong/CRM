@@ -68,7 +68,8 @@ public sealed class BillingService(CrmDbContext db, IDataProtectionProvider prot
 
         var planExists = await db.BillingTypes.AnyAsync(x => x.id == billingTypeId, cancellationToken);
         if (!planExists)
-            throw new BillingOperationException(StatusCodes.Status503ServiceUnavailable, "Danh sách gói chưa được cấu hình.");
+            throw new BillingOperationException(StatusCodes.Status503ServiceUnavailable,
+                "Thiếu gói thanh toán trong bảng type_of_billing. Cần cấu hình bản ghi có id 1 và id 2.");
 
         var now = DateTime.UtcNow;
         var payment = await db.Payments.SingleOrDefaultAsync(x => x.user_id == userId, cancellationToken);
@@ -86,7 +87,7 @@ public sealed class BillingService(CrmDbContext db, IDataProtectionProvider prot
         catch (CryptographicException)
         {
             throw new BillingOperationException(StatusCodes.Status500InternalServerError,
-                "Không thể đọc cấu hình OTP. Vui lòng liên hệ quản trị viên.");
+                "Không giải mã được secret OTP đã lưu. Backend có thể đang dùng Data Protection key ring khác hoặc key ring đã mất. Hãy dùng chung key ring (ApplicationName: CRM.Api) trên mọi backend instance và khôi phục key ring cũ; nếu key đã mất, cần thiết lập lại OTP có kiểm soát.");
         }
         if (!TotpService.TryVerify(otpSecret, otpCode, DateTimeOffset.UtcNow, out var matchedStep))
             throw new BillingOperationException(StatusCodes.Status400BadRequest, "Mã OTP không hợp lệ.");

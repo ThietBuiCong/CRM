@@ -116,7 +116,10 @@ app.MapGet("/api/health/ready", async (CrmDbContext db) =>
     var isConnected = await db.Database.CanConnectAsync();
     return isConnected
         ? Results.Ok(new { status = "Ready" })
-        : Results.Problem(title: "Not ready", detail: "Database connection is unavailable.", statusCode: 503);
+        : Results.Problem(
+            title: "Cơ sở dữ liệu chưa sẵn sàng",
+            detail: "Backend không kết nối được PostgreSQL. Kiểm tra ConnectionStrings__DefaultConnection trong .env, thông tin đăng nhập và kết nối mạng tới database.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
 }).WithName("ReadinessCheck");
 app.MapGet("/api/health/database", async (CrmDbContext db) =>
 {
