@@ -39,7 +39,8 @@ if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
 else if (!builder.Environment.IsDevelopment())
     throw new InvalidOperationException(
         "Configure DataProtection:KeysPath (or DataProtection__KeysPath) to a shared persistent volume.");
-var signingKey = builder.Configuration["Authentication:SigningKey"];
+// var signingKey = builder.Configuration["Authentication:SigningKey"];
+var signingKey = "FB672F79EEB77428AA10205C6BC0E81DD870224FC8074A150A0D11E4449AAA4";
 if (!builder.Environment.IsDevelopment()
     && (string.IsNullOrWhiteSpace(signingKey)
         || System.Text.Encoding.UTF8.GetByteCount(signingKey) < 32))
