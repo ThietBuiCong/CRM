@@ -21,7 +21,7 @@ public sealed class AuthController(
     IDataProtectionProvider protectionProvider) : ControllerBase
 {
     private const string OtpDataProtectionErrorMessage =
-        "Không giải mã được secret OTP đã lưu. Backend có thể đang dùng Data Protection key ring khác hoặc key ring đã mất. Hãy dùng chung key ring (ApplicationName: CRM.Api) trên mọi backend instance và khôi phục key ring cũ; nếu key đã mất, cần thiết lập lại OTP có kiểm soát.";
+        "Lỗi Bảo mật OTP. Vui lòng thử lại sau!";
 
     private readonly IDataProtector otpProtector = protectionProvider.CreateProtector("CRM.Api.UserOtp.v1");
 
