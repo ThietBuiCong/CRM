@@ -5,12 +5,17 @@ on:
     branches:
       - main
     paths:
-      - 'Backend/**'                   # Đã sửa thành Backend (viết hoa chữ B)
+      - 'Backend/**'
       - '.github/workflows/deploy.yml'
+  workflow_dispatch:
 
 jobs:
   deploy-backend:
-    runs-on: self-hosted
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [be-1, be-2]
+    runs-on: [self-hosted, "${{ matrix.target }}"]
 
     steps:
       - name: Checkout code mới nhất
@@ -34,9 +39,20 @@ jobs:
           fi
 
           sudo mkdir -p /var/lib/crm/dataprotection
+          sudo chmod 777 /var/lib/crm/dataprotection
+
           docker build -t crm-backend .
+
+          # Xóa container cũ theo tên
           docker rm -f crm-backend 2>/dev/null || true
-          docker run -d --name crm-backend --restart always -p 8080:8080 \
+
+          # Xóa mọi container khác đang chiếm port 8080 (nếu có)
+          OLD_CONTAINERS=$(docker ps -aq --filter "publish=8080")
+          if [ -n "$OLD_CONTAINERS" ]; then
+            docker rm -f $OLD_CONTAINERS
+          fi
+
+          docker run -d --name crm-backend --restart unless-stopped -p 8080:8080 \
             --env-file "$ENV_FILE" \
             -e DataProtection__KeysPath=/var/lib/crm/dataprotection \
             -v /var/lib/crm/dataprotection:/var/lib/crm/dataprotection \
