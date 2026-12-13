@@ -7,12 +7,15 @@ on:
     paths:
       - 'Frontend/**'
       - '.github/workflows/deploy-frontend.yml'
-
   workflow_dispatch:
 
 jobs:
   deploy-frontend:
-    runs-on: self-hosted
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [fe-1, fe-2]
+    runs-on: [self-hosted, "${{ matrix.target }}"]
 
     steps:
       - name: Checkout code
