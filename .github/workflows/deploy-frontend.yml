@@ -45,7 +45,7 @@ jobs:
         run: |
           sudo rsync -av --delete \
             ./Frontend/dist/ \
-            /var/www/html/
+            /var/www/crm-fe/
 
       - name: Verify Nginx
         run: |
