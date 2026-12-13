@@ -97,7 +97,7 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
   async function submitPasswordChange(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
-    if (newPassword.length < 12) { setError('Mật khẩu mới cần Ít nhất 8 ký tự.'); return }
+    if (newPassword.length < 8) { setError('Mật khẩu mới cần Ít nhất 8 ký tự.'); return }
     if (newPassword !== confirmPassword) { setError('Mật khẩu xác nhận không khớp.'); return }
     setSaving(true); setError(''); setMessage('')
     try {
@@ -192,8 +192,8 @@ function ProfilePage({ onProfileUpdated }: { onProfileUpdated: (user: Pick<AuthU
         {!profile.isOtpConfigured ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Thiết lập OTP phía trên để mở khóa đổi mật khẩu.</p> : <form onSubmit={submitPasswordChange} className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2"><Label htmlFor="change-email">Nhập lại email tài khoản</Label><Input id="change-email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></div>
           <div className="space-y-2 sm:col-span-2"><Label htmlFor="change-otp">Mã OTP 6 số</Label><Input id="change-otp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required value={changeCode} onChange={event => setChangeCode(event.target.value.replace(/\D/g, '').slice(0, 6))} /></div>
-          <div className="space-y-2"><Label htmlFor="new-password">Mật khẩu mới</Label><Input id="new-password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={newPassword} onChange={event => setNewPassword(event.target.value)} /></div>
-          <div className="space-y-2"><Label htmlFor="confirm-new-password">Xác nhận mật khẩu mới</Label><Input id="confirm-new-password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor="new-password">Mật khẩu mới</Label><Input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={1024} required value={newPassword} onChange={event => setNewPassword(event.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor="confirm-new-password">Xác nhận mật khẩu mới</Label><Input id="confirm-new-password" type="password" autoComplete="new-password" minLength={8} maxLength={1024} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} /></div>
           <div className="sm:col-span-2"><Button type="submit" disabled={saving} className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang đổi...' : 'Đổi mật khẩu'}</Button></div>
         </form>}
       </div>
