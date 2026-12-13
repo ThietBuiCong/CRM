@@ -18,15 +18,26 @@ jobs:
 
       - name: Build lại Docker Image và khởi động lại Container
         working-directory: ./Backend/CRM.Api
-        env:
-          AUTHENTICATION_SIGNING_KEY: ${{ secrets.AUTHENTICATION_SIGNING_KEY }}
         run: |
+          ENV_FILE=/home/ubuntu/app/CRM.Api/.env
+          if [ ! -r "$ENV_FILE" ]; then
+            echo "Không đọc được file cấu hình: $ENV_FILE"
+            exit 1
+          fi
+          if ! grep -q '^ConnectionStrings__DefaultConnection=.' "$ENV_FILE"; then
+            echo "File .env thiếu ConnectionStrings__DefaultConnection"
+            exit 1
+          fi
+          if ! grep -Eq '^Authentication__SigningKey=.{32,}$' "$ENV_FILE"; then
+            echo "File .env thiếu Authentication__SigningKey hợp lệ (tối thiểu 32 ký tự)"
+            exit 1
+          fi
+
           sudo mkdir -p /var/lib/crm/dataprotection
-          docker stop crm-backend || true
-          docker rm crm-backend || true
           docker build -t crm-backend .
+          docker rm -f crm-backend 2>/dev/null || true
           docker run -d --name crm-backend --restart always -p 8080:8080 \
-            -e Authentication__SigningKey="$AUTHENTICATION_SIGNING_KEY" \
+            --env-file "$ENV_FILE" \
             -e DataProtection__KeysPath=/var/lib/crm/dataprotection \
             -v /var/lib/crm/dataprotection:/var/lib/crm/dataprotection \
             crm-backend
