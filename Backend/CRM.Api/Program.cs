@@ -39,8 +39,7 @@ if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
 else if (!builder.Environment.IsDevelopment())
     throw new InvalidOperationException(
         "Configure DataProtection:KeysPath (or DataProtection__KeysPath) to a shared persistent volume.");
-// var signingKey = builder.Configuration["Authentication:SigningKey"];
-var signingKey = "FB672F79EEB77428AA10205C6BC0E81DD870224FC8074A150A0D11E4449AAA4";
+var signingKey = builder.Configuration["Authentication:SigningKey"];
 if (!builder.Environment.IsDevelopment()
     && (string.IsNullOrWhiteSpace(signingKey)
         || System.Text.Encoding.UTF8.GetByteCount(signingKey) < 32))
@@ -51,6 +50,14 @@ builder.Services.AddAuthentication("Bearer")
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "900";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Bạn đã gửi quá nhiều yêu cầu OTP. Vui lòng chờ tối đa 15 phút rồi thử lại." },
+            cancellationToken);
+    };
     options.AddPolicy("otp", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value

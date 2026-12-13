@@ -52,6 +52,8 @@ jobs:
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
       - name: Pull image mới và khởi động lại Container
+        env:
+          DATAPROTECTION_KEY_XML_BASE64: ${{ secrets.DATAPROTECTION_KEY_XML_BASE64 }}
         run: |
           ENV_FILE=/home/ubuntu/app/CRM.Api/.env
           if [ ! -r "$ENV_FILE" ]; then
@@ -66,9 +68,27 @@ jobs:
             echo "File .env thiếu Authentication__SigningKey hợp lệ (tối thiểu 32 ký tự)."
             exit 1
           fi
+          if [ -z "${DATAPROTECTION_KEY_XML_BASE64:-}" ]; then
+            echo "Thiếu GitHub Secret DATAPROTECTION_KEY_XML_BASE64."
+            exit 1
+          fi
 
           sudo mkdir -p /var/lib/crm/dataprotection
           sudo chmod 777 /var/lib/crm/dataprotection
+          KEY_TMP=$(mktemp)
+          trap 'rm -f "$KEY_TMP"' EXIT
+          if ! printf '%s' "$DATAPROTECTION_KEY_XML_BASE64" | base64 --decode > "$KEY_TMP"; then
+            echo "GitHub Secret DATAPROTECTION_KEY_XML_BASE64 không phải base64 hợp lệ."
+            exit 1
+          fi
+          if ! grep -q '<key id="67bc8162-e20d-41f7-97fc-2c0bf379ba17"' "$KEY_TMP"; then
+            echo "Key XML không khớp với key ring hiện tại."
+            exit 1
+          fi
+          sudo install -o root -g root -m 600 "$KEY_TMP" \
+            /var/lib/crm/dataprotection/key-67bc8162-e20d-41f7-97fc-2c0bf379ba17.xml
+          rm -f "$KEY_TMP"
+          trap - EXIT
 
           docker pull ${{ env.IMAGE_NAME }}:latest
 
