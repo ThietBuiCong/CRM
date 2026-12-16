@@ -36,11 +36,28 @@ var dataProtection = builder.Services.AddDataProtection().SetApplicationName("CR
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
 if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
     dataProtection.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+else if (!builder.Environment.IsDevelopment())
+    throw new InvalidOperationException(
+        "Configure DataProtection:KeysPath (or DataProtection__KeysPath) to a shared persistent volume.");
+var signingKey = builder.Configuration["Authentication:SigningKey"];
+if (!builder.Environment.IsDevelopment()
+    && (string.IsNullOrWhiteSpace(signingKey)
+        || System.Text.Encoding.UTF8.GetByteCount(signingKey) < 32))
+    throw new InvalidOperationException(
+        "Configure Authentication:SigningKey (or Authentication__SigningKey) to at least 32 characters.");
 builder.Services.AddAuthentication("Bearer")
     .AddScheme<AuthenticationSchemeOptions, CrmBearerHandler>("Bearer", _ => { });
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "900";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Bạn đã gửi quá nhiều yêu cầu OTP. Vui lòng chờ tối đa 15 phút rồi thử lại." },
+            cancellationToken);
+    };
     options.AddPolicy("otp", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
@@ -107,7 +124,10 @@ app.MapGet("/api/health/ready", async (CrmDbContext db) =>
     var isConnected = await db.Database.CanConnectAsync();
     return isConnected
         ? Results.Ok(new { status = "Ready" })
-        : Results.Problem(title: "Not ready", detail: "Database connection is unavailable.", statusCode: 503);
+        : Results.Problem(
+            title: "Cơ sở dữ liệu chưa sẵn sàng",
+            detail: "Backend không kết nối được PostgreSQL. Kiểm tra ConnectionStrings__DefaultConnection trong .env, thông tin đăng nhập và kết nối mạng tới database.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
 }).WithName("ReadinessCheck");
 app.MapGet("/api/health/database", async (CrmDbContext db) =>
 {

@@ -4,6 +4,10 @@ export class ApiError extends Error {
   }
 }
 
+function isErrorBody(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 let refreshPromise: Promise<void> | null = null
 let sessionEnded = false
 
@@ -16,12 +20,19 @@ export function request(path: string, options: RequestInit = {}) {
 
 export async function ensureSuccess(response: Response) {
   if (response.ok) return
-  let message = `Yêu cầu thất bại (HTTP ${response.status}).`
+  let message = response.status === 503
+    ? 'Backend chưa sẵn sàng (HTTP 503). Kiểm tra trạng thái các instance và cấu hình dịch vụ.'
+    : `Yêu cầu thất bại (HTTP ${response.status}).`
   let hasServerMessage = false
   const body: unknown = await response.json().catch(() => null)
-  if (typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string' && body.message.trim().length > 0) {
-    message = body.message
-    hasServerMessage = true
+  if (isErrorBody(body)) {
+    for (const field of ['message', 'detail', 'title'] as const) {
+      if (typeof body[field] === 'string' && body[field].trim().length > 0) {
+        message = body[field]
+        hasServerMessage = true
+        break
+      }
+    }
   }
   throw new ApiError(response.status, message, hasServerMessage)
 }

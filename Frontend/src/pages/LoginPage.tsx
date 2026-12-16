@@ -45,7 +45,7 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
   async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (loading) return
-    if (newPassword.length < 12) { setError('Mật khẩu mới cần Ít nhất 8 ký tự.'); return }
+    if (newPassword.length < 8) { setError('Mật khẩu mới cần Ít nhất 8 ký tự.'); return }
     if (newPassword !== confirmPassword) { setError('Mật khẩu xác nhận không khớp.'); return }
 
     setError(''); setMessage('')
@@ -152,11 +152,11 @@ function LoginPage({ onLogin }: { onLogin: (session: AuthSession) => void }) {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="new-password">Mật khẩu mới</Label>
-                      <Input id="new-password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={newPassword} onChange={event => setNewPassword(event.target.value)} className="h-11 bg-white" />
+                      <Input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={1024} required value={newPassword} onChange={event => setNewPassword(event.target.value)} className="h-11 bg-white" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="confirm-new-password">Xác nhận mật khẩu mới</Label>
-                      <Input id="confirm-new-password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} className="h-11 bg-white" />
+                      <Input id="confirm-new-password" type="password" autoComplete="new-password" minLength={8} maxLength={1024} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} className="h-11 bg-white" />
                     </div>
                   </>}
                   <ActionNotice error={error} message={message} onDismiss={() => { setError(''); setMessage('') }} />
