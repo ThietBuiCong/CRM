@@ -138,7 +138,7 @@ public sealed class AuthController(
         Response.Headers.CacheControl = "no-store";
         if (string.IsNullOrWhiteSpace(request.Email) || request.Email.Length > 255
             || string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length is < 12 or > 1024)
-            return BadRequest(new { message = "Email hợp lệ và mật khẩu mới từ 12 đến 1024 ký tự là bắt buộc." });
+            return BadRequest(new { message = "Email hợp lệ và mật khẩu mới từ 8 đến 1024 ký tự là bắt buộc." });
 
         var email = request.Email.Trim().ToLowerInvariant();
         if (!IsValidEmail(email))
@@ -346,7 +346,7 @@ public sealed class AuthController(
         if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
         if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length is < 12 or > 1024)
-            return BadRequest(new { message = "Mật khẩu mới phải có từ 12 đến 1024 ký tự." });
+            return BadRequest(new { message = "Mật khẩu mới phải có từ 8 đến 1024 ký tự." });
         var user = await db.Users.SingleOrDefaultAsync(x => x.Id == userId, cancellationToken);
         if (user is null)
             return Unauthorized();

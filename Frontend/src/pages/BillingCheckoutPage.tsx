@@ -54,7 +54,7 @@ function BillingCheckoutPage({ session }: { session: AuthSession }) {
       return
     }
     if (!/^[0-9]{12,19}$/.test(cardNumber)) {
-      setError('Vui lòng nhập số thẻ gồm từ 12 đến 19 chữ số.')
+      setError('Vui lòng nhập số thẻ gồm từ 8 đến 19 chữ số.')
       return
     }
     if (!/^[0-9]{6}$/.test(otpCode)) {
