@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Archive, ArchiveRestore, ArrowRight, BriefcaseBusiness, Check, Copy, CreditCard, LogOut, MailPlus, Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowRight, BriefcaseBusiness, CreditCard, LogOut, MailPlus, Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
 import BrandMark from '@/components/BrandMark'
 import ActionNotice from '@/components/ActionNotice'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import InvitationInbox from '@/components/InvitationInbox'
+import WorkspaceInvitationForm from '@/components/WorkspaceInvitationForm'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import UserAvatar from '@/components/UserAvatar'
 import OtpWarning from '@/components/OtpWarning'
-import { archiveWorkspace, createWorkspace, createWorkspaceInvitation, listArchivedWorkspaces, listWorkspaces, restoreWorkspace, updateWorkspace } from '@/services/crm'
+import { archiveWorkspace, createWorkspace, listArchivedWorkspaces, listWorkspaces, restoreWorkspace, updateWorkspace } from '@/services/crm'
 import { getBillingAccount, type BillingAccount } from '@/services/billing'
 import { ApiError } from '@/services/api'
 import type { AuthSession } from '@/types/auth'
-import type { Invitation, Workspace } from '@/types/crm'
+import type { Workspace } from '@/types/crm'
 
 function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLogout: () => void }) {
   const navigate = useNavigate()
@@ -31,9 +32,6 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [inviteFor, setInviteFor] = useState('')
-  const [email, setEmail] = useState('')
-  const [invite, setInvite] = useState<Invitation | null>(null)
-  const [copied, setCopied] = useState(false)
   const [editingWorkspaceId, setEditingWorkspaceId] = useState('')
   const [editName, setEditName] = useState('')
   const [editDescription, setEditDescription] = useState('')
@@ -87,27 +85,6 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
     }
   }
 
-  async function submitInvitation(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!inviteFor || saving) return
-    setSaving(true)
-    setError('')
-    setBillingNotice('')
-    setMessage('')
-    setInvite(null)
-    setCopied(false)
-    try {
-      setInvite(await createWorkspaceInvitation(inviteFor, email.trim()))
-      setEmail('')
-      setMessage('Đã tạo lời mời.')
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 402) setBillingNotice(e.message)
-      else setError(e instanceof Error ? e.message : 'Không thể tạo lời mời.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
   async function submitWorkspaceEdit(event: FormEvent<HTMLFormElement>, workspaceId: string) {
     event.preventDefault()
     if (saving || !editName.trim()) return
@@ -150,21 +127,6 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể khôi phục workspace.')
     } finally { setSaving(false) }
-  }
-
-  async function copyInvitation() {
-    if (!invite?.token) {
-      setError('Máy chủ chưa trả về liên kết lời mời.')
-      return
-    }
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}/invite/${invite.token}`)
-      setCopied(true)
-      setError('')
-      setMessage('Đã sao chép liên kết mời.')
-    } catch {
-      setError('Không thể sao chép liên kết. Hãy thử lại trong trình duyệt hỗ trợ clipboard.')
-    }
   }
 
   function openWorkspace(workspaceId: string) {
@@ -221,7 +183,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
                     {workspace.role === 'owner' && <>
                       <Button variant="outline" size="icon" aria-label={`Sửa ${workspace.name}`} title="Sửa workspace" onClick={() => { setEditingWorkspaceId(editingWorkspaceId === workspace.id ? '' : workspace.id); setEditName(workspace.name); setEditDescription(workspace.description ?? ''); setError('') }}><Pencil /></Button>
                       <Button variant="outline" size="icon" aria-label={`${billingAccount?.canArchiveWorkspaces ? 'Lưu trữ' : 'Xóa vĩnh viễn'} ${workspace.name}`} title={billingAccount?.canArchiveWorkspaces ? 'Lưu trữ workspace' : 'Xóa vĩnh viễn'} disabled={saving || !billingAccount} onClick={() => void archive(workspace)}>{billingAccount?.canArchiveWorkspaces ? <Archive /> : <Trash2 />}</Button>
-                      <Button variant="outline" size="icon" aria-label={`Mời thành viên vào ${workspace.name}`} title="Mời thành viên" onClick={() => { setInviteFor(isInviting ? '' : workspace.id); setInvite(null); setError('') }}><MailPlus /></Button>
+                      <Button variant="outline" size="icon" aria-label={`Mời thành viên vào ${workspace.name}`} title="Mời thành viên" onClick={() => { setInviteFor(isInviting ? '' : workspace.id); setError('') }}><MailPlus /></Button>
                     </>}
                   </div>
                   {editingWorkspaceId === workspace.id && <form onSubmit={event => void submitWorkspaceEdit(event, workspace.id)} className="mt-5 space-y-3 border-t border-[#edf0f5] pt-4">
@@ -229,17 +191,7 @@ function WorkspaceHub({ session, onLogout }: { session: AuthSession | null; onLo
                     <div className="space-y-2"><Label htmlFor={`edit-workspace-description-${workspace.id}`}>Mô tả</Label><Input id={`edit-workspace-description-${workspace.id}`} maxLength={500} value={editDescription} onChange={event => setEditDescription(event.target.value)} /></div>
                     <div className="flex gap-2"><Button type="submit" disabled={saving} size="sm" className="bg-[#243d9a] text-white hover:bg-[#1c327f]">{saving ? 'Đang lưu...' : 'Lưu thay đổi'}</Button><Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => setEditingWorkspaceId('')}>Hủy</Button></div>
                   </form>}
-                  {isInviting && <form onSubmit={submitInvitation} className="mt-5 border-t border-[#edf0f5] pt-4">
-                    <Label htmlFor={`invite-${workspace.id}`} className="text-xs font-semibold text-[#52627c]">Mời bằng email</Label>
-                    <div className="mt-2 flex gap-2">
-                      <Input id={`invite-${workspace.id}`} type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="ten@congty.com" className="h-9 bg-white text-sm" />
-                      <Button type="submit" disabled={saving} size="icon" aria-label="Tạo lời mời" title="Tạo lời mời"><ArrowRight /></Button>
-                    </div>
-                    {invite?.workspaceId === workspace.id && <div className="mt-3 rounded-xl bg-[#f0f8f4] p-3">
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-[#28745e]"><Check className="size-3.5" /> Đã tạo lời mời cho {invite.email}</p>
-                      <Button type="button" variant="outline" size="sm" onClick={() => void copyInvitation()} className="mt-2 h-8 gap-1.5 border-[#cfe6da] bg-white text-[#28745e]">{copied ? <Check /> : <Copy />}{copied ? 'Đã sao chép liên kết' : 'Sao chép liên kết mời'}</Button>
-                    </div>}
-                  </form>}
+                  {isInviting && <div className="mt-5 border-t border-[#edf0f5] pt-4"><WorkspaceInvitationForm workspaceId={workspace.id} /></div>}
                 </CardContent>
               </Card>
             })}

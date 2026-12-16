@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
-import { Plus, RefreshCw } from 'lucide-react'
+import { MailPlus, Plus, RefreshCw } from 'lucide-react'
 import ActionNotice from '@/components/ActionNotice'
 import PipelineBoard from '@/components/PipelineBoard'
 import RecordWorkspace from '@/components/RecordWorkspace'
+import WorkspaceInvitationForm from '@/components/WorkspaceInvitationForm'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -95,6 +96,7 @@ function RecordsPage({ workspaceId, userRole }: { workspaceId: string; userRole:
   const [editing, setEditing] = useState<RecordItem | null>(null)
   const [form, setForm] = useState<Record<string, string>>({})
   const [showForm, setShowForm] = useState(false)
+  const [showInvitation, setShowInvitation] = useState(false)
   const [saving, setSaving] = useState(false)
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -308,9 +310,14 @@ function RecordsPage({ workspaceId, userRole }: { workspaceId: string; userRole:
     finally { setSaving(false) }
   }
 
-  return <section><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold tracking-[.15em] text-[#5268b0]">KHÔNG GIAN LÀM VIỆC</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#101c43]">{config.title}</h1><p className="mt-1 text-sm text-[#8998ae]">{config.description}</p></div><div className="flex gap-2"><Button variant="outline" onClick={() => { void load(); setStageRevision(current => current + 1); if (section === 'tasks') setMemberRevision(current => current + 1) }}><RefreshCw /> Làm mới</Button>{canWrite && section !== 'members' && (config.editable || section === 'tasks' || section === 'calendar') && <Button onClick={() => config.editable ? openForm() : setShowForm(true)} className="bg-[#243d9a] text-white hover:bg-[#1c327f]"><Plus /> Thêm mới</Button>}</div></div>
+  return <section><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold tracking-[.15em] text-[#5268b0]">KHÔNG GIAN LÀM VIỆC</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#101c43]">{config.title}</h1><p className="mt-1 text-sm text-[#8998ae]">{config.description}</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => { void load(); setStageRevision(current => current + 1); if (section === 'tasks') setMemberRevision(current => current + 1) }}><RefreshCw /> Làm mới</Button>{section === 'members' && canManageMembers && <Button type="button" aria-expanded={showInvitation} aria-controls="workspace-invitation" onClick={() => setShowInvitation(current => !current)} className="bg-[#243d9a] text-white hover:bg-[#1c327f]"><MailPlus /> Mời thành viên</Button>}{canWrite && section !== 'members' && (config.editable || section === 'tasks' || section === 'calendar') && <Button onClick={() => config.editable ? openForm() : setShowForm(true)} className="bg-[#243d9a] text-white hover:bg-[#1c327f]"><Plus /> Thêm mới</Button>}</div></div>
     {!config.editable && section !== 'members' && <p className="mt-4 text-xs text-[#8493aa]">Hiện tại hỗ trợ xem và tạo mới; chỉnh sửa đang được phát triển.</p>}
     <ActionNotice error={error} message={message} onDismiss={() => { setError(''); setMessage('') }} />
+    {section === 'members' && canManageMembers && <section id="workspace-invitation" hidden={!showInvitation} className="mt-5 rounded-2xl border border-[#e2e8f4] bg-white p-5 sm:p-6">
+      <h2 className="text-lg font-semibold text-[#17264a]">Mời thành viên vào workspace</h2>
+      <p className="mt-1 text-sm text-[#718096]">Tạo lời mời bằng email và chia sẻ liên kết với thành viên.</p>
+      <div className="mt-4 max-w-lg"><WorkspaceInvitationForm workspaceId={workspaceId} /></div>
+    </section>}
     {['contacts', 'opportunities', 'calendar'].includes(section) && currentCompanyReferences?.error && <p role="alert" className="mt-4 text-sm text-red-700">Không thể tải danh sách công ty: {currentCompanyReferences.error} <button type="button" className="underline" onClick={() => setCompanyRevision(current => current + 1)}>Thử lại</button></p>}
     {['tasks', 'calendar'].includes(section) && currentWorkspaceMembers?.error && <p role="alert" className="mt-4 text-sm text-red-700">{currentWorkspaceMembers.error} <button type="button" className="underline" onClick={() => setMemberRevision(value => value + 1)}>Thử lại</button></p>}
     {['tasks', 'calendar'].includes(section) && currentOpportunityReferences?.error && <p role="alert" className="mt-4 text-sm text-red-700">{currentOpportunityReferences.error} <button type="button" className="underline" onClick={() => setOpportunityRevision(value => value + 1)}>Thử lại</button></p>}
