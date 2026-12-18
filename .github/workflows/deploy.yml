@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [be-1, be-2]
+        target: [be-1]
     runs-on: [self-hosted, "${{ matrix.target }}"]
 
     steps:
