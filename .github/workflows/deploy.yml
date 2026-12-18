@@ -53,7 +53,7 @@ jobs:
 
       - name: Pull image mới và khởi động lại Container
         run: |
-          ENV_FILE=/home/ubuntu/app/CRM.Api/.env
+          ENV_FILE=/home/ubuntu/.env
           if [ ! -r "$ENV_FILE" ]; then
             echo "Không đọc được file cấu hình: $ENV_FILE"
             exit 1
